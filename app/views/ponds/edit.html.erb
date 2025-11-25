@@ -1,0 +1,163 @@
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+          <h2 class="mb-0">
+            <i class="bi bi-pencil-square"></i> Edit Pond Settings
+          </h2>
+          <p class="mb-0 mt-2">Manage /p/<%= @pond.name %></p>
+        </div>
+        <div class="card-body">
+          <%= form_with(model: @pond, local: true) do |form| %>
+            <% if @pond.errors.any? %>
+              <div class="alert alert-danger">
+                <h5 class="alert-heading">
+                  <i class="bi bi-exclamation-triangle"></i> 
+                  <%= pluralize(@pond.errors.count, "error") %> prohibited this pond from being saved:
+                </h5>
+                <ul class="mb-0">
+                  <% @pond.errors.full_messages.each do |message| %>
+                    <li><%= message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+
+            <!-- Pond Name (read-only) -->
+            <div class="mb-4">
+              <label class="form-label fw-bold">Pond Name</label>
+              <div class="input-group">
+                <span class="input-group-text">/p/</span>
+                <input type="text" class="form-control" value="<%= @pond.name %>" disabled>
+              </div>
+              <small class="form-text text-muted">
+                <i class="bi bi-info-circle"></i> Pond names cannot be changed
+              </small>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-4">
+              <%= form.label :description, "Description", class: "form-label fw-bold" %>
+              <%= form.text_area :description, class: "form-control", rows: 3,
+                  maxlength: 500,
+                  id: "pond-description",
+                  required: true %>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="form-text text-muted">
+                  <i class="bi bi-info-circle"></i> Describe what your pond is about
+                </small>
+                <small class="form-text" id="description-counter">
+                  <span id="description-count">0</span> / 500
+                </small>
+              </div>
+            </div>
+
+            <!-- Category -->
+            <div class="mb-4">
+              <%= form.label :category, "Category", class: "form-label fw-bold" %>
+              <%= form.select :category, options_for_select(Pond::CATEGORIES, @pond.category), 
+                  { prompt: "Select a category..." }, 
+                  class: "form-select form-select-lg",
+                  required: true %>
+              <small class="form-text text-muted">
+                <i class="bi bi-tag"></i> Choose the category that best fits your pond
+              </small>
+            </div>
+
+            <!-- Rules -->
+            <div class="mb-4">
+              <%= form.label :rules, "Pond Rules", class: "form-label fw-bold" %>
+              <%= form.text_area :rules, class: "form-control", rows: 8,
+                  maxlength: 2000,
+                  id: "pond-rules" %>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="form-text text-muted">
+                  <i class="bi bi-list-check"></i> Set community guidelines for your pond
+                </small>
+                <small class="form-text" id="rules-counter">
+                  <span id="rules-count">0</span> / 2000
+                </small>
+              </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="d-flex justify-content-end gap-2">
+              <%= link_to @pond, class: "btn btn-outline-secondary" do %>
+                <i class="bi bi-x-circle"></i> Cancel
+              <% end %>
+              <%= form.button type: "submit", class: "btn btn-primary" do %>
+                <i class="bi bi-check-circle"></i> Save Changes
+              <% end %>
+            </div>
+          <% end %>
+          
+          <!-- Delete Button (outside the form) -->
+          <hr class="my-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-danger mb-1">Danger Zone</h6>
+              <small class="text-muted">Deleting a pond is permanent and cannot be undone</small>
+            </div>
+            <%= button_to pond_path(@pond), class: "btn btn-outline-danger", 
+                method: :delete,
+                data: { confirm: "Are you sure you want to delete this pond? This will permanently delete the pond and all its posts. This action cannot be undone!", turbo_confirm: "Are you sure you want to delete this pond? This will permanently delete the pond and all its posts. This action cannot be undone!" } do %>
+              <i class="bi bi-trash"></i> Delete Pond
+            <% end %>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Pond Stats Card -->
+      <div class="card mt-3 border-info">
+        <div class="card-header bg-info bg-opacity-10">
+          <h6 class="mb-0">
+            <i class="bi bi-graph-up"></i> Pond Statistics
+          </h6>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-4">
+              <h4><%= @pond.users.count %></h4>
+              <small class="text-muted">Members</small>
+            </div>
+            <div class="col-4">
+              <h4><%= @pond.ripples.count %></h4>
+              <small class="text-muted">Posts</small>
+            </div>
+            <div class="col-4">
+              <h4><%= time_ago_in_words(@pond.created_at) %></h4>
+              <small class="text-muted">Age</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Character counters
+  const descriptionField = document.getElementById('pond-description');
+  const descriptionCount = document.getElementById('description-count');
+  const rulesField = document.getElementById('pond-rules');
+  const rulesCount = document.getElementById('rules-count');
+  
+  function updateCounter(field, countElement) {
+    countElement.textContent = field.value.length;
+  }
+  
+  descriptionField.addEventListener('input', function() {
+    updateCounter(this, descriptionCount);
+  });
+  
+  rulesField.addEventListener('input', function() {
+    updateCounter(this, rulesCount);
+  });
+  
+  // Initial counts
+  updateCounter(descriptionField, descriptionCount);
+  updateCounter(rulesField, rulesCount);
+});
+</script>

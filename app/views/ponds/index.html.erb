@@ -1,0 +1,140 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-8">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Discover Ponds</h1>
+        <div class="btn-group" role="group">
+          <%= link_to "Popular", ponds_path(sort: 'popular'), 
+              class: "btn #{params[:sort] == 'popular' ? 'btn-primary' : 'btn-outline-primary'}" %>
+          <%= link_to "New", ponds_path(sort: 'new'), 
+              class: "btn #{params[:sort] == 'new' ? 'btn-primary' : 'btn-outline-primary'}" %>
+          <%= link_to "All", ponds_path, 
+              class: "btn #{params[:sort].nil? ? 'btn-primary' : 'btn-outline-primary'}" %>
+        </div>
+      </div>
+      
+      <% if @ponds.any? %>
+        <% @ponds.each do |pond| %>
+          <div class="card mb-3 hover-shadow">
+            <div class="card-body">
+              <div class="row align-items-center">
+                <div class="col">
+                  <h4 class="card-title mb-1">
+                    <%= link_to pond_path(pond), class: "text-decoration-none text-dark" do %>
+                      <span class="text-primary">/p/</span><%= pond.name %>
+                    <% end %>
+                  </h4>
+                  <p class="card-text mb-2"><%= pond.description %></p>
+                  <div class="d-flex gap-3 flex-wrap">
+                    <small class="text-muted">
+                      <i class="bi bi-people-fill"></i> 
+                      <strong><%= pond.users.count %></strong> members
+                    </small>
+                    <small class="text-muted">
+                      <i class="bi bi-water"></i> 
+                      <strong><%= pond.ripples.count %></strong> posts
+                    </small>
+                    <% if pond.category %>
+                      <small>
+                        <span class="badge bg-secondary"><%= pond.category %></span>
+                      </small>
+                    <% end %>
+                  </div>
+                </div>
+                <div class="col-auto">
+                  <% if user_signed_in? %>
+                    <% if current_user.ponds.include?(pond) %>
+                      <button class="btn btn-success" disabled>
+                        <i class="bi bi-check-circle"></i> Joined
+                      </button>
+                    <% else %>
+                      <%= button_to join_pond_path(pond), method: :post, class: "btn btn-primary" do %>
+                        <i class="bi bi-plus-circle"></i> Join
+                      <% end %>
+                    <% end %>
+                  <% else %>
+                    <%= link_to pond_path(pond), class: "btn btn-outline-primary" do %>
+                      <i class="bi bi-eye"></i> View
+                    <% end %>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      <% else %>
+        <div class="card">
+          <div class="card-body text-center py-5">
+            <i class="bi bi-water fs-1 text-muted mb-3 d-block"></i>
+            <h3 class="text-muted">No ponds yet!</h3>
+            <p class="text-muted">Be the first to create a pond.</p>
+            <% if user_signed_in? %>
+              <%= link_to "Create the First Pond", new_pond_path, class: "btn btn-primary mt-3" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    
+    <div class="col-md-4">
+      <% if user_signed_in? %>
+        <div class="card mb-3 shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">Create Your Own Pond</h5>
+            <p class="card-text">Start a new community around your interests!</p>
+            <%= link_to new_pond_path, class: "btn btn-primary w-100" do %>
+              <i class="bi bi-plus-circle"></i> Create New Pond
+            <% end %>
+          </div>
+        </div>
+        
+        <div class="card mb-3 shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">Your Ponds</h5>
+            <% user_ponds = current_user.ponds.limit(5) %>
+            <% if user_ponds.any? %>
+              <div class="list-group list-group-flush">
+                <% user_ponds.each do |pond| %>
+                  <%= link_to pond_path(pond), class: "list-group-item list-group-item-action px-0" do %>
+                    <div class="d-flex justify-content-between align-items-center">
+                      <span>/p/<%= pond.name %></span>
+                      <span class="badge bg-primary"><%= pond.ripples.count %></span>
+                    </div>
+                  <% end %>
+                <% end %>
+              </div>
+              <% if current_user.ponds.count > 5 %>
+                <p class="text-muted small mt-2 mb-0">And <%= current_user.ponds.count - 5 %> more...</p>
+              <% end %>
+            <% else %>
+              <p class="text-muted">You haven't joined any ponds yet.</p>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <div class="card shadow-sm">
+          <div class="card-body text-center">
+            <h5 class="card-title">Join Ribbit!</h5>
+            <p class="card-text">Sign up to join ponds and create ripples.</p>
+            <%= link_to "Sign Up", new_user_registration_path, class: "btn btn-primary w-100 mb-2" %>
+            <%= link_to "Sign In", new_user_session_path, class: "btn btn-outline-primary w-100" %>
+          </div>
+        </div>
+      <% end %>
+      
+      <div class="card shadow-sm">
+        <div class="card-header bg-light">
+          <h5 class="mb-0">Pond Categories</h5>
+        </div>
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-2">
+            <% Pond::CATEGORIES.each do |category| %>
+              <%= link_to category, ponds_path(category: category), 
+                  class: "badge bg-secondary text-decoration-none" %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

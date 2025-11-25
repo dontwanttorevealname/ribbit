@@ -1,0 +1,151 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-8 offset-md-2">
+      <div class="card shadow-sm">
+        <div class="card-header bg-warning text-dark">
+          <h4 class="mb-0">
+            <i class="bi bi-flag-fill"></i> Report Details
+          </h4>
+        </div>
+        <div class="card-body">
+          <!-- Navigation -->
+          <div class="mb-3">
+            <%= link_to pond_reports_path(@pond), class: "btn btn-sm btn-outline-secondary" do %>
+              <i class="bi bi-arrow-left"></i> Back to Reports
+            <% end %>
+          </div>
+          
+          <!-- Report Info -->
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <h6 class="text-muted">Reported By</h6>
+              <p>
+                <% if @report.reporter_type == 'User' %>
+                  <%= User.find_by(id: @report.reporter_id)&.username || 'Deleted User' %>
+                <% else %>
+                  Anonymous
+                <% end %>
+              </p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-muted">Reported On</h6>
+              <p><%= @report.created_at.strftime("%B %d, %Y at %I:%M %p") %></p>
+            </div>
+          </div>
+          
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <h6 class="text-muted">Reason</h6>
+              <p><span class="badge bg-danger"><%= Report::REASONS[@report.reason.to_sym] %></span></p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-muted">Status</h6>
+              <p>
+                <% if @report.status == 'pending' %>
+                  <span class="badge bg-warning">Pending Review</span>
+                <% elsif @report.status == 'resolved' %>
+                  <span class="badge bg-success">Resolved</span>
+                <% else %>
+                  <span class="badge bg-secondary">Dismissed</span>
+                <% end %>
+              </p>
+            </div>
+          </div>
+          
+          <% if @report.details.present? %>
+            <div class="mb-4">
+              <h6 class="text-muted">Additional Details</h6>
+              <div class="alert alert-light">
+                <%= @report.details %>
+              </div>
+            </div>
+          <% end %>
+          
+          <!-- Reported Content -->
+          <h5 class="mb-3">Reported Content</h5>
+          
+          <% if @content %>
+            <div class="card mb-4">
+              <div class="card-body">
+                <% if @report.reported_type == 'Ripple' %>
+                  <h6 class="card-title">
+                    <%= link_to @content.title, ripple_path(@content), target: "_blank", class: "text-decoration-none" %>
+                    <i class="bi bi-box-arrow-up-right small"></i>
+                  </h6>
+                  <% if @content.content.present? %>
+                    <p class="card-text"><%= @content.content %></p>
+                  <% end %>
+                  <small class="text-muted">
+                    Posted by <%= link_to @content.user.username, user_path(@content.user) %>
+                    on <%= @content.created_at.strftime("%B %d, %Y") %>
+                  </small>
+                <% elsif @report.reported_type == 'Comment' %>
+                  <p class="card-text"><%= @content.content %></p>
+                  <small class="text-muted">
+                    Comment by <%= link_to @content.user.username, user_path(@content.user) %>
+                    on <%= link_to "this post", ripple_path(@content.ripple), target: "_blank" %>
+                    <i class="bi bi-box-arrow-up-right"></i>
+                  </small>
+                <% end %>
+              </div>
+            </div>
+          <% elsif @content_deleted %>
+            <div class="alert alert-warning">
+              <i class="bi bi-exclamation-triangle"></i>
+              <strong>Content has been deleted</strong>
+              
+              <% if @content_data %>
+                <hr>
+                <h6>Snapshot of deleted content:</h6>
+                <div class="card">
+                  <div class="card-body">
+                    <% if @content_data['type'] == 'Ripple' %>
+                      <h6 class="card-title"><%= @content_data['content']['title'] %></h6>
+                      <% if @content_data['content']['content'] %>
+                        <p class="card-text"><%= @content_data['content']['content'] %></p>
+                      <% end %>
+                    <% else %>
+                      <p class="card-text"><%= @content_data['content']['content'] %></p>
+                    <% end %>
+                    <small class="text-muted">
+                      Originally posted by <%= @content_data['author'] %>
+                    </small>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+          
+          <!-- Actions -->
+          <% if @report.status == 'pending' %>
+            <div class="d-flex gap-2">
+              <%= button_to "Resolve Report", resolve_pond_report_path(@pond, @report),
+                  method: :patch,
+                  class: "btn btn-success",
+                  data: { confirm: "Mark this report as resolved? This indicates the issue has been addressed.", turbo_confirm: "Mark this report as resolved? This indicates the issue has been addressed." } %>
+              
+              <%= button_to "Dismiss Report", dismiss_pond_report_path(@pond, @report),
+                  method: :patch,
+                  class: "btn btn-danger",
+                  data: { confirm: "Dismiss this report? This indicates no action is needed.", turbo_confirm: "Dismiss this report? This indicates no action is needed." } %>
+            </div>
+          <% else %>
+            <div class="alert alert-info">
+              <i class="bi bi-info-circle"></i>
+              This report has been <%= @report.status %>
+              <% if @report.resolved_by_id %>
+                by <%= User.find(@report.resolved_by_id).username %>
+                on <%= @report.resolved_at.strftime("%B %d, %Y") %>
+              <% end %>
+              
+              <% if @report.resolution_notes.present? %>
+                <hr>
+                <strong>Notes:</strong> <%= @report.resolution_notes %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

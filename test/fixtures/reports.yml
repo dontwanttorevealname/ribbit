@@ -1,0 +1,25 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  reporter: one
+  reporter_type: Reporter
+  reported: one
+  reported_type: Reported
+  reason: MyString
+  details: MyText
+  status: MyString
+  admin_notes: MyText
+  resolved_at: 2025-11-24 11:37:13
+  resolved_by: one
+
+two:
+  reporter: two
+  reporter_type: Reporter
+  reported: two
+  reported_type: Reported
+  reason: MyString
+  details: MyText
+  status: MyString
+  admin_notes: MyText
+  resolved_at: 2025-11-24 11:37:13
+  resolved_by: two

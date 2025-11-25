@@ -1,0 +1,164 @@
+<div class="container">
+  <div class="row">
+    <div class="col-lg-8">
+      <!-- Welcome Banner -->
+      <div class="card mb-4 shadow-sm">
+        <div class="card-body text-center py-4">
+          <h1 class="display-5">
+            <i class="bi bi-water text-primary"></i> Welcome to Ribbit
+          </h1>
+          <p class="lead text-muted">Dive into communities, share your thoughts, and make some waves!</p>
+          
+          <% if user_signed_in? %>
+            <p class="mb-3">Welcome back, <strong><%= current_user.username %></strong>!</p>
+            <div class="d-flex gap-2 justify-content-center">
+              <%= link_to new_ripple_path, class: "btn btn-primary" do %>
+                <i class="bi bi-plus-circle"></i> Create Post
+              <% end %>
+              <%= link_to ponds_path, class: "btn btn-outline-primary" do %>
+                <i class="bi bi-water"></i> Explore Ponds
+              <% end %>
+            </div>
+          <% else %>
+            <div class="d-flex gap-2 justify-content-center">
+              <%= link_to new_user_registration_path, class: "btn btn-primary btn-lg" do %>
+                <i class="bi bi-person-plus"></i> Join Ribbit
+              <% end %>
+              <%= link_to ponds_path, class: "btn btn-outline-primary btn-lg" do %>
+                <i class="bi bi-water"></i> Browse as Guest
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      
+      <!-- Feed Title -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>
+          <% if user_signed_in? %>
+            <i class="bi bi-house"></i> Your Feed
+          <% else %>
+            <i class="bi bi-fire"></i> Popular Posts
+          <% end %>
+        </h2>
+        <div class="btn-group btn-group-sm" role="group">
+          <%= link_to "Hot", root_path(sort: 'hot'), 
+              class: "btn btn-outline-secondary #{'active' if @sort == 'hot'}" %>
+          <%= link_to "New", root_path(sort: 'new'), 
+              class: "btn btn-outline-secondary #{'active' if @sort == 'new'}" %>
+          <%= link_to "Top", root_path(sort: 'top'), 
+              class: "btn btn-outline-secondary #{'active' if @sort == 'top'}" %>
+        </div>
+      </div>
+  
+      
+      <!-- Posts Feed -->
+      <% if @ripples && @ripples.any? %>
+        <% @ripples.each do |ripple| %>
+          <div class="card mb-3 hover-shadow">
+            <div class="card-body">
+              <div class="row">
+                <div class="col-auto">
+                  <div class="text-center" style="min-width: 60px;">
+                    <div class="fw-bold <%= ripple.score > 0 ? 'text-success' : ripple.score < 0 ? 'text-danger' : '' %>">
+                      <%= ripple.score %>
+                    </div>
+                    <small class="text-muted">votes</small>
+                  </div>
+                </div>
+                <div class="col">
+                  <h5 class="card-title mb-2">
+                    <%= link_to ripple.title, ripple_path(ripple), class: "text-decoration-none" %>
+                  </h5>
+                  <% if ripple.content.present? %>
+                    <p class="text-muted small mb-2"><%= truncate(ripple.content, length: 150) %></p>
+                  <% end %>
+                  <small class="text-muted">
+                    <%= link_to "/p/#{ripple.pond.name}", pond_path(ripple.pond), class: "text-decoration-none" %>
+                    • by <%= link_to ripple.user.username, user_path(ripple.user), class: "text-decoration-none" %>
+                    • <%= time_ago_in_words(ripple.created_at) %> ago
+                    • <%= ripple.comments_count || 0 %> comments
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      <% else %>
+        <div class="card">
+          <div class="card-body text-center py-5">
+            <i class="bi bi-inbox fs-1 text-muted"></i>
+            <h4 class="text-muted mt-3">No posts yet!</h4>
+            <p class="text-muted">Be the first to create a ripple in the pond.</p>
+            <% if user_signed_in? %>
+              <%= link_to new_ripple_path, class: "btn btn-primary mt-2" do %>
+                <i class="bi bi-plus-circle"></i> Create First Post
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+      <!-- Popular Ponds -->
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-light">
+          <h5 class="mb-0">
+            <i class="bi bi-trophy"></i> Popular Ponds
+          </h5>
+        </div>
+        <div class="card-body">
+          <% if @popular_ponds && @popular_ponds.any? %>
+            <div class="list-group list-group-flush">
+              <% @popular_ponds.each_with_index do |pond, index| %>
+                <%= link_to pond_path(pond), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0" do %>
+                  <span>
+                    <span class="badge bg-secondary me-2"><%= index + 1 %></span>
+                    /p/<%= pond.name %>
+                  </span>
+                  <small class="text-muted"><%= pond.users.count %> members</small>
+                <% end %>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="text-muted mb-0">No ponds yet. Create the first one!</p>
+          <% end %>
+        </div>
+        <div class="card-footer bg-light">
+          <%= link_to ponds_path, class: "btn btn-sm btn-outline-primary w-100" do %>
+            View All Ponds
+          <% end %>
+        </div>
+      </div>
+      
+      <% if user_signed_in? %>
+        <!-- User Stats -->
+        <div class="card shadow-sm">
+          <div class="card-header bg-light">
+            <h5 class="mb-0">
+              <i class="bi bi-person-circle"></i> Your Stats
+            </h5>
+          </div>
+          <div class="card-body">
+            <div class="row text-center">
+              <div class="col-4">
+                <h5 class="mb-0"><%= current_user.total_karma %></h5>
+                <small class="text-muted">Karma</small>
+              </div>
+              <div class="col-4">
+                <h5 class="mb-0"><%= current_user.ripples.count %></h5>
+                <small class="text-muted">Posts</small>
+              </div>
+              <div class="col-4">
+                <h5 class="mb-0"><%= current_user.comments.count %></h5>
+                <small class="text-muted">Comments</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

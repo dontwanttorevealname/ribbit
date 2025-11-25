@@ -1,0 +1,139 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-10 offset-md-1">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">
+            <i class="bi bi-people-fill"></i> Members of /p/<%= @pond.name %>
+          </h4>
+        </div>
+        <div class="card-body">
+          <!-- Navigation -->
+          <div class="mb-3">
+            <%= link_to pond_path(@pond), class: "btn btn-sm btn-outline-secondary" do %>
+              <i class="bi bi-arrow-left"></i> Back to Pond
+            <% end %>
+            <% if @pond.creator == current_user %>
+              <%= link_to pond_reports_path(@pond), class: "btn btn-sm btn-outline-warning" do %>
+                <i class="bi bi-flag"></i> View Reports
+              <% end %>
+            <% end %>
+          </div>
+          
+          <!-- Stats -->
+          <div class="row mb-4">
+            <div class="col-md-3">
+              <div class="text-center">
+                <h5 class="text-primary"><%= @pond.users.count %></h5>
+                <small class="text-muted">Total Members</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="text-center">
+                <h5 class="text-success"><%= @moderators.count %></h5>
+                <small class="text-muted">Moderators</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="text-center">
+                <h5 class="text-info"><%= @pond.ripples.count %></h5>
+                <small class="text-muted">Total Posts</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="text-center">
+                <h5 class="text-warning"><%= @pond.created_at.strftime("%b %d, %Y") %></h5>
+                <small class="text-muted">Created</small>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Members List -->
+          <h5 class="mb-3">All Members</h5>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Joined</th>
+                  <th>Karma</th>
+                  <th>Role</th>
+                  <% if @pond.creator == current_user %>
+                    <th>Actions</th>
+                  <% end %>
+                </tr>
+              </thead>
+              <tbody>
+                <% @members.each do |membership| %>
+                  <% user = membership.user %>
+                  <tr>
+                    <td>
+                      <%= link_to user_path(user), class: "text-decoration-none" do %>
+                        <strong><%= user.username %></strong>
+                        <% if @pond.creator == user %>
+                          <span class="badge bg-primary ms-2">Creator</span>
+                        <% elsif membership.is_moderator %>
+                          <span class="badge bg-success ms-2">Moderator</span>
+                        <% end %>
+                        <% if user.admin? %>
+                          <i class="bi bi-shield-check text-danger ms-2" title="Site Admin"></i>
+                        <% end %>
+                      <% end %>
+                    </td>
+                    <td>
+                      <small class="text-muted">
+                        <%= membership.created_at.strftime("%b %d, %Y") %>
+                      </small>
+                    </td>
+                    <td>
+                      <span class="badge bg-secondary">
+                        <%= user.total_karma %> karma
+                      </span>
+                    </td>
+                    <td>
+                      <% if @pond.creator == user %>
+                        <span class="text-primary"><i class="bi bi-crown"></i> Creator</span>
+                      <% elsif membership.is_moderator %>
+                        <span class="text-success"><i class="bi bi-shield"></i> Moderator</span>
+                      <% else %>
+                        <span class="text-muted">Member</span>
+                      <% end %>
+                    </td>
+                    <% if @pond.creator == current_user %>
+                      <td>
+                        <% if user != current_user %>
+                          <% if membership.is_moderator %>
+                            <%= button_to "Remove Mod", 
+                                demote_pond_member_path(@pond, membership), 
+                                method: :patch, 
+                                class: "btn btn-sm btn-outline-danger",
+                                data: { confirm: "Remove #{user.username} as moderator?", turbo_confirm: "Remove #{user.username} as moderator?" } %>
+                          <% else %>
+                            <%= button_to "Make Mod", 
+                                promote_pond_member_path(@pond, membership), 
+                                method: :patch, 
+                                class: "btn btn-sm btn-outline-success",
+                                data: { confirm: "Promote #{user.username} to moderator?", turbo_confirm: "Promote #{user.username} to moderator?" } %>
+                          <% end %>
+                        <% else %>
+                          <span class="text-muted">-</span>
+                        <% end %>
+                      </td>
+                    <% end %>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          
+          <% if @members.empty? %>
+            <div class="text-center py-5">
+              <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
+              <p class="text-muted mt-3">No members yet</p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

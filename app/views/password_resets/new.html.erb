@@ -1,0 +1,45 @@
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0"><i class="bi bi-key"></i> Reset Your Password</h4>
+        </div>
+        <div class="card-body">
+          <p class="text-muted">Enter your email address and we'll send you a password reset code.</p>
+          
+          <%= form_with url: password_resets_path, local: true do |f| %>
+            <div class="mb-3">
+              <%= f.label :email, class: "form-label" %>
+              <%= f.email_field :email, 
+                  class: "form-control", 
+                  placeholder: "your@email.com",
+                  required: true,
+                  autofocus: true %>
+              <small class="form-text text-muted">
+                We'll send a 6-digit code to this email address.
+              </small>
+            </div>
+            
+            <div class="d-grid gap-2">
+              <%= f.submit "Send Reset Code", class: "btn btn-primary" %>
+            </div>
+          <% end %>
+          
+          <hr>
+          
+          <div class="text-center">
+            <p class="mb-0">
+              Remember your password? 
+              <%= link_to "Sign in", new_user_session_path %>
+            </p>
+            <p class="mb-0 mt-2">
+              Don't have an account? 
+              <%= link_to "Sign up", new_user_registration_path %>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

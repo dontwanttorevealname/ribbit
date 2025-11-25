@@ -1,0 +1,184 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
+  <div class="container">
+    <!-- Logo/Home -->
+    <%= link_to root_path, class: "navbar-brand d-flex align-items-center" do %>
+      <i class="bi bi-water fs-4 me-2"></i>
+      <span class="fw-bold">Ribbit</span>
+    <% end %>
+    
+    <!-- Mobile toggle button -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <!-- Navigation items -->
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        <!-- Home -->
+        <li class="nav-item">
+          <%= link_to root_path, class: "nav-link #{current_page?(root_path) ? 'active' : ''}" do %>
+            <i class="bi bi-house-door"></i> Home
+          <% end %>
+        </li>
+        
+        <!-- Ponds -->
+        <li class="nav-item">
+          <%= link_to ponds_path, class: "nav-link #{current_page?(ponds_path) ? 'active' : ''}" do %>
+            <i class="bi bi-water"></i> Ponds
+          <% end %>
+        </li>
+        
+        <% if user_signed_in? %>
+          <!-- Create Post -->
+          <li class="nav-item">
+            <%= link_to new_ripple_path, class: "nav-link #{current_page?(new_ripple_path) ? 'active' : ''}" do %>
+              <i class="bi bi-plus-circle"></i> Create Post
+            <% end %>
+          </li>
+          
+          <!-- Create Pond -->
+          <li class="nav-item">
+            <%= link_to new_pond_path, class: "nav-link #{current_page?(new_pond_path) ? 'active' : ''}" do %>
+              <i class="bi bi-plus-square"></i> Create Pond
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      
+      <!-- Search Form -->
+      <form class="d-flex mx-auto" style="max-width: 500px; flex-grow: 1;" action="<%= search_path %>" method="get">
+        <div class="input-group">
+          <input class="form-control" type="search" name="q" placeholder="Search posts, comments, ponds, or users..." value="<%= params[:q] %>" aria-label="Search">
+          <button class="btn btn-outline-light" type="submit">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </form>
+      
+      <!-- Right side items -->
+      <ul class="navbar-nav">
+        <% if user_signed_in? %>
+          <% if current_user.admin? %>
+            <!-- Admin Reports -->
+            <li class="nav-item">
+              <%= link_to admin_reports_path, class: "nav-link text-warning" do %>
+                <i class="bi bi-shield-exclamation"></i> Admin
+                <% pending_reports = Report.pending.count %>
+                <% if pending_reports > 0 %>
+                  <span class="badge bg-danger"><%= pending_reports %></span>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+          <!-- Notifications -->
+          <li class="nav-item">
+            <%= link_to notifications_path, class: "nav-link position-relative me-2" do %>
+              <i class="bi bi-bell fs-5"></i>
+              <% unread_count = current_user.notifications.unread.count %>
+              <% if unread_count > 0 %>
+                <span class="position-absolute translate-middle badge rounded-pill bg-danger" style="top: 8px; left: 28px;">
+                  <%= unread_count > 99 ? '99+' : unread_count %>
+                  <span class="visually-hidden">unread notifications</span>
+                </span>
+              <% end %>
+            <% end %>
+          </li>
+          <!-- User dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+              <i class="bi bi-person-circle me-1"></i>
+              <%= current_user.username %>
+              <%= admin_badge(current_user) %>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <%= link_to user_path(current_user), class: "dropdown-item" do %>
+                  <i class="bi bi-person"></i> My Profile
+                <% end %>
+              </li>
+              <li>
+                <%= link_to edit_user_path(current_user), class: "dropdown-item" do %>
+                  <i class="bi bi-gear"></i> Edit Profile
+                <% end %>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <h6 class="dropdown-header">My Stats</h6>
+              </li>
+              <li>
+                <span class="dropdown-item-text">
+                  <small>
+                    <i class="bi bi-trophy"></i> <%= number_with_delimiter(current_user.total_karma) %> karma<br>
+                    <i class="bi bi-file-text"></i> <%= current_user.ripples.count %> posts<br>
+                    <i class="bi bi-chat"></i> <%= current_user.comments.count %> comments
+                  </small>
+                </span>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <%= button_to destroy_user_session_path, method: :delete, class: "dropdown-item text-danger" do %>
+                  <i class="bi bi-box-arrow-right"></i> Sign Out
+                <% end %>
+              </li>
+            </ul>
+          </li>
+        <% else %>
+          <!-- Sign in/up buttons -->
+          <li class="nav-item">
+            <%= link_to new_user_session_path, class: "nav-link" do %>
+              <i class="bi bi-box-arrow-in-right"></i> Sign In
+            <% end %>
+          </li>
+          <li class="nav-item">
+            <%= link_to new_user_registration_path, class: "btn btn-warning ms-2" do %>
+              <i class="bi bi-person-plus"></i> Sign Up
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+
+<style>
+  .navbar {
+    border-bottom: 3px solid rgba(0,0,0,0.1);
+  }
+  
+  .navbar-brand {
+    font-size: 1.5rem;
+  }
+  
+  .navbar-nav .nav-link {
+    padding: 0.5rem 1rem;
+    transition: background-color 0.2s;
+    border-radius: 0.25rem;
+    margin: 0 0.125rem;
+  }
+  
+  .navbar-nav .nav-link:hover {
+    background-color: rgba(255,255,255,0.1);
+  }
+  
+  .navbar-nav .nav-link.active {
+    background-color: rgba(255,255,255,0.2);
+    font-weight: 500;
+  }
+  
+  .dropdown-menu {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    z-index: 1050;
+  }
+  
+</style>
+
+<script>
+  // Initialize Bootstrap dropdowns
+  document.addEventListener('DOMContentLoaded', function() {
+    var dropdowns = document.querySelectorAll('.dropdown-toggle');
+    dropdowns.forEach(function(dropdown) {
+      new bootstrap.Dropdown(dropdown);
+    });
+  });
+</script>

@@ -1,0 +1,201 @@
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h2>Log in to Ribbit 🐸</h2>
+        </div>
+        <div class="card-body">
+          <%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %>
+            <div class="mb-3">
+              <%= f.label :username, class: "form-label" %>
+              <%= f.text_field :username, autofocus: true, autocomplete: "username", 
+                  class: "form-control", id: "login-username", required: true %>
+              <small id="username-feedback" class="form-text"></small>
+            </div>
+
+            <div class="mb-3">
+              <%= f.label :password, class: "form-label" %>
+              <%= f.password_field :password, autocomplete: "current-password", 
+                  class: "form-control", id: "login-password", required: true %>
+              <small id="password-feedback" class="form-text"></small>
+            </div>
+
+            <% if devise_mapping.rememberable? %>
+              <div class="mb-3 form-check">
+                <%= f.check_box :remember_me, class: "form-check-input" %>
+                <%= f.label :remember_me, class: "form-check-label" %>
+              </div>
+            <% end %>
+
+            <div class="d-grid">
+              <%= f.submit "Log in", class: "btn btn-primary", id: "login-button" %>
+            </div>
+          <% end %>
+        </div>
+        <div class="card-footer text-center">
+          <%= render "devise/shared/links" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const usernameField = document.getElementById('login-username');
+  const passwordField = document.getElementById('login-password');
+  const usernameFeedback = document.getElementById('username-feedback');
+  const passwordFeedback = document.getElementById('password-feedback');
+  const loginButton = document.getElementById('login-button');
+  
+  let usernameTimer;
+  let passwordTimer;
+  let usernameValid = false;
+  let currentUsername = '';
+  
+  // Check if username exists
+  function checkUsername(username) {
+    if (!username || username.length < 3) {
+      usernameFeedback.textContent = '';
+      usernameFeedback.className = 'form-text';
+      usernameField.classList.remove('is-valid', 'is-invalid');
+      usernameValid = false;
+      passwordFeedback.textContent = '';
+      passwordFeedback.className = 'form-text';
+      passwordField.classList.remove('is-invalid');
+      return;
+    }
+    
+    fetch('/users/check_username?username=' + encodeURIComponent(username))
+      .then(response => response.json())
+      .then(data => {
+        if (data.available) {
+          // Username doesn't exist
+          usernameFeedback.textContent = 'Username not found';
+          usernameFeedback.className = 'form-text text-danger';
+          usernameField.classList.remove('is-valid');
+          usernameField.classList.add('is-invalid');
+          usernameValid = false;
+          loginButton.disabled = true;
+          loginButton.textContent = 'Username not found';
+        } else {
+          // Username exists
+          usernameFeedback.textContent = 'Username found ✓';
+          usernameFeedback.className = 'form-text text-success';
+          usernameField.classList.remove('is-invalid');
+          usernameField.classList.add('is-valid');
+          usernameValid = true;
+          currentUsername = username;
+          loginButton.disabled = false;
+          loginButton.textContent = 'Log in';
+          
+          // If password is filled, check it
+          if (passwordField.value) {
+            checkPassword(passwordField.value);
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Error checking username:', error);
+      });
+  }
+  
+  // Check password validity
+  function checkPassword(password) {
+    if (!password) {
+      passwordFeedback.textContent = '';
+      passwordFeedback.className = 'form-text';
+      passwordField.classList.remove('is-valid', 'is-invalid');
+      return;
+    }
+    
+    if (!usernameValid) {
+      passwordFeedback.textContent = 'Please enter a valid username first';
+      passwordFeedback.className = 'form-text text-warning';
+      passwordField.classList.add('is-invalid');
+      return;
+    }
+    
+    // Make request to validate credentials
+    fetch('/users/validate_login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        username: currentUsername,
+        password: password
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.valid) {
+        passwordFeedback.textContent = 'Password correct ✓';
+        passwordFeedback.className = 'form-text text-success';
+        passwordField.classList.remove('is-invalid');
+        passwordField.classList.add('is-valid');
+        loginButton.disabled = false;
+        loginButton.textContent = 'Log in';
+      } else {
+        passwordFeedback.textContent = 'Incorrect password';
+        passwordFeedback.className = 'form-text text-danger';
+        passwordField.classList.remove('is-valid');
+        passwordField.classList.add('is-invalid');
+        loginButton.disabled = true;
+        loginButton.textContent = 'Incorrect password';
+      }
+    })
+    .catch(error => {
+      console.error('Error validating password:', error);
+    });
+  }
+  
+  // Username field validation with debounce
+  usernameField.addEventListener('input', function() {
+    clearTimeout(usernameTimer);
+    const username = this.value;
+    
+    // Clear password validation when username changes
+    passwordFeedback.textContent = '';
+    passwordFeedback.className = 'form-text';
+    passwordField.classList.remove('is-valid', 'is-invalid');
+    
+    usernameTimer = setTimeout(() => {
+      checkUsername(username);
+    }, 500);
+  });
+  
+  // Password field validation with debounce
+  passwordField.addEventListener('input', function() {
+    clearTimeout(passwordTimer);
+    const password = this.value;
+    
+    passwordTimer = setTimeout(() => {
+      checkPassword(password);
+    }, 500);
+  });
+  
+  // Also check on blur for immediate feedback
+  usernameField.addEventListener('blur', function() {
+    clearTimeout(usernameTimer);
+    checkUsername(this.value);
+  });
+  
+  passwordField.addEventListener('blur', function() {
+    clearTimeout(passwordTimer);
+    if (this.value && usernameValid) {
+      checkPassword(this.value);
+    }
+  });
+  
+  // Prevent form submission if validation fails
+  document.querySelector('form').addEventListener('submit', function(e) {
+    if (loginButton.disabled) {
+      e.preventDefault();
+      return false;
+    }
+  });
+});
+</script>

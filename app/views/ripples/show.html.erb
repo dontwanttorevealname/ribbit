@@ -1,0 +1,465 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-8">
+      <!-- Post Card -->
+      <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+          <div class="row">
+            <div class="col-auto">
+              <div class="text-center" style="min-width: 60px;">
+                <% if user_signed_in? %>
+                  <%= button_to vote_ripple_path(@ripple, vote_type: 1), 
+                      method: :post, class: "btn btn-sm #{@ripple.upvoted_by?(current_user) ? 'btn-success' : 'btn-outline-secondary'} border-0" do %>
+                    <i class="bi bi-arrow-up-short fs-5"></i>
+                  <% end %>
+                <% else %>
+                  <button class="btn btn-sm btn-outline-secondary border-0" disabled>
+                    <i class="bi bi-arrow-up-short fs-5"></i>
+                  </button>
+                <% end %>
+                
+                <div class="my-1 fw-bold <%= @ripple.score > 0 ? 'text-success' : @ripple.score < 0 ? 'text-danger' : '' %>">
+                  <%= @ripple.score %>
+                </div>
+                
+                <% if user_signed_in? %>
+                  <%= button_to vote_ripple_path(@ripple, vote_type: -1), 
+                      method: :post, class: "btn btn-sm #{@ripple.downvoted_by?(current_user) ? 'btn-danger' : 'btn-outline-secondary'} border-0" do %>
+                    <i class="bi bi-arrow-down-short fs-5"></i>
+                  <% end %>
+                <% else %>
+                  <button class="btn btn-sm btn-outline-secondary border-0" disabled>
+                    <i class="bi bi-arrow-down-short fs-5"></i>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+            <div class="col">
+              <div class="mb-2">
+                <small class="text-muted">
+                  Posted in <%= link_to pond_path(@ripple.pond), class: "text-decoration-none" do %>
+                    <span class="text-primary">/p/<%= @ripple.pond.name %></span>
+                  <% end %>
+                  by <%= link_to user_path(@ripple.user), class: "text-decoration-none fw-bold" do %>
+                    <%= @ripple.user.username %><%= admin_badge(@ripple.user) %>
+                  <% end %>
+                  • <%= time_ago_in_words(@ripple.created_at) %> ago
+                </small>
+              </div>
+              
+              <h1 class="h3 mb-3"><%= @ripple.title %></h1>
+              
+              <% if @ripple.content.present? %>
+                <div class="ripple-content mb-3">
+                  <%= simple_format(@ripple.content) %>
+                </div>
+              <% end %>
+              
+              <div class="d-flex gap-3 mt-3">
+                <small class="text-muted">
+                  <i class="bi bi-eye"></i> <%= @ripple.view_count || 0 %> views
+                </small>
+                <small class="text-muted">
+                  <i class="bi bi-chat"></i> <%= @ripple.comments_count || 0 %> comments
+                </small>
+                <% if user_signed_in? && @ripple.user != current_user %>
+                  <button type="button" class="btn btn-link btn-sm text-muted p-0" data-bs-toggle="modal" data-bs-target="#reportRippleModal">
+                    <i class="bi bi-flag"></i> Report
+                  </button>
+                <% end %>
+              </div>
+              
+              <% if @ripple.user == current_user || current_user&.admin? %>
+                <div class="mt-3">
+                  <% if @ripple.user == current_user %>
+                    <%= link_to edit_ripple_path(@ripple), class: "btn btn-sm btn-outline-primary" do %>
+                      <i class="bi bi-pencil"></i> Edit
+                    <% end %>
+                  <% end %>
+                  <% if current_user&.admin? && @ripple.user != current_user %>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#adminDeleteModal">
+                      <i class="bi bi-trash"></i> Delete (Admin)
+                    </button>
+                  <% else %>
+                    <%= button_to ripple_path(@ripple), method: :delete, 
+                        class: "btn btn-sm btn-outline-danger",
+                        data: { confirm: "Are you sure you want to delete this post?", turbo_confirm: "Are you sure you want to delete this post?" } do %>
+                      <i class="bi bi-trash"></i> Delete
+                    <% end %>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Comment Form -->
+      <% if user_signed_in? %>
+        <div class="card mb-4 shadow-sm">
+          <div class="card-body">
+            <%= form_with model: [@ripple, @ripple.comments.build], local: true do |form| %>
+              <div class="mb-3">
+                <%= form.text_area :content, rows: 4, class: "form-control", 
+                    placeholder: "What are your thoughts?", 
+                    id: "main-comment-field",
+                    required: true %>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">Be respectful and constructive</small>
+                <%= form.submit "Post Comment", class: "btn btn-primary" %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <div class="card mb-4 shadow-sm">
+          <div class="card-body text-center">
+            <p class="mb-2">Join the discussion!</p>
+            <%= link_to "Sign in to comment", new_user_session_path, class: "btn btn-primary" %>
+          </div>
+        </div>
+      <% end %>
+      
+      <!-- Comments Section -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-light">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+              <i class="bi bi-chat-dots"></i> Comments (<%= @ripple.comments_count || 0 %>)
+            </h5>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary active" data-sort="best">Best</button>
+              <button type="button" class="btn btn-outline-secondary" data-sort="new">New</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <% if @comments && @comments.any? %>
+            <div id="comments-container">
+              <% @comments.each do |comment| %>
+                <%= render 'comments/comment', comment: comment, ripple: @ripple, depth: 0 %>
+              <% end %>
+            </div>
+          <% else %>
+            <div class="text-center py-4">
+              <i class="bi bi-chat-left-dots fs-1 text-muted"></i>
+              <p class="text-muted mt-2">No comments yet. Be the first to share your thoughts!</p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-md-4">
+      <div class="card shadow-sm sticky-top" style="top: 20px; z-index: 1;">
+        <div class="card-header bg-light">
+          <h5 class="mb-0">About /p/<%= @ripple.pond.name %></h5>
+        </div>
+        <div class="card-body">
+          <p class="card-text"><%= @ripple.pond.description %></p>
+          <hr>
+          <div class="d-flex justify-content-between mb-2">
+            <span><i class="bi bi-people"></i> Members</span>
+            <strong><%= @ripple.pond.users.count %></strong>
+          </div>
+          <div class="d-flex justify-content-between mb-3">
+            <span><i class="bi bi-water"></i> Posts</span>
+            <strong><%= @ripple.pond.ripples.count %></strong>
+          </div>
+          <%= link_to pond_path(@ripple.pond), class: "btn btn-primary w-100" do %>
+            <i class="bi bi-arrow-right-circle"></i> Visit Pond
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .comment-thread {
+    border-left: 2px solid #e9ecef;
+    padding-left: 1rem;
+    margin-left: 0.5rem;
+  }
+  
+  .comment-actions button {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+  }
+  
+  /* Comment collapse styles */
+  .collapse-btn {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  
+  .collapse-btn:hover {
+    opacity: 1;
+  }
+  
+  .comment-item.collapsed {
+    opacity: 0.8;
+  }
+  
+  .comment-item.collapsed .comment-vote-buttons {
+    opacity: 0.5;
+  }
+  
+  .collapsed-info {
+    font-style: italic;
+    opacity: 0.7;
+  }
+  
+  /* Smooth transitions */
+  .collapsible-content {
+    transition: all 0.3s ease;
+  }
+  
+  .reply-form {
+    display: none;
+  }
+  
+  .reply-form.show {
+    display: block;
+  }
+  
+  .comment-deleted {
+    opacity: 0.6;
+    font-style: italic;
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Toggle reply forms
+  document.querySelectorAll('.reply-button').forEach(button => {
+    button.addEventListener('click', function(e) {
+      e.preventDefault();
+      const commentId = this.dataset.commentId;
+      const replyForm = document.getElementById(`reply-form-${commentId}`);
+      replyForm.classList.toggle('show');
+      if (replyForm.classList.contains('show')) {
+        replyForm.querySelector('textarea').focus();
+      }
+    });
+  });
+  
+  // Cancel reply
+  document.querySelectorAll('.cancel-reply').forEach(button => {
+    button.addEventListener('click', function(e) {
+      e.preventDefault();
+      const form = this.closest('.reply-form');
+      form.classList.remove('show');
+      form.querySelector('textarea').value = '';
+    });
+  });
+  
+  // AJAX Comment Voting
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.vote-btn')) {
+      e.preventDefault();
+      const button = e.target.closest('.vote-btn');
+      const commentId = button.dataset.commentId;
+      const voteType = button.dataset.voteType;
+      const voteContainer = button.closest('.comment-vote-buttons');
+      
+      // Disable buttons during request
+      voteContainer.querySelectorAll('.vote-btn').forEach(btn => btn.disabled = true);
+      
+      fetch(`/comments/${commentId}/vote?vote_type=${voteType}`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(err => Promise.reject(err));
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          // Update score display
+          const scoreElement = voteContainer.querySelector('.comment-score');
+          scoreElement.textContent = data.score;
+          
+          // Update score color
+          scoreElement.className = 'comment-score fw-bold';
+          if (data.score > 0) {
+            scoreElement.classList.add('text-success');
+          } else if (data.score < 0) {
+            scoreElement.classList.add('text-danger');
+          } else {
+            scoreElement.classList.add('text-muted');
+          }
+          
+          // Update button states
+          const upvoteBtn = voteContainer.querySelector('.upvote-btn');
+          const downvoteBtn = voteContainer.querySelector('.downvote-btn');
+          
+          // Reset button colors
+          upvoteBtn.classList.remove('text-success', 'text-muted');
+          downvoteBtn.classList.remove('text-danger', 'text-muted');
+          
+          // Set appropriate colors based on user vote
+          if (data.user_vote === 1) {
+            upvoteBtn.classList.add('text-success');
+            downvoteBtn.classList.add('text-muted');
+          } else if (data.user_vote === -1) {
+            upvoteBtn.classList.add('text-muted');
+            downvoteBtn.classList.add('text-danger');
+          } else {
+            upvoteBtn.classList.add('text-muted');
+            downvoteBtn.classList.add('text-muted');
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Error voting:', error);
+        alert('An error occurred while voting. Please try again.');
+      })
+      .finally(() => {
+        // Re-enable buttons
+        voteContainer.querySelectorAll('.vote-btn').forEach(btn => btn.disabled = false);
+      });
+    }
+  });
+  
+  // Sort comments
+  document.querySelectorAll('[data-sort]').forEach(button => {
+    button.addEventListener('click', function() {
+      // Remove active class from all buttons
+      document.querySelectorAll('[data-sort]').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      // Add active class to clicked button
+      this.classList.add('active');
+      
+      // Here you would typically make an AJAX request to re-sort comments
+      // For now, we'll just toggle the active state
+    });
+  });
+  
+  // Comment collapse/expand functionality
+  document.addEventListener('click', function(e) {
+    // Check if clicked element is a collapse button
+    if (e.target.closest('.collapse-btn')) {
+      const button = e.target.closest('.collapse-btn');
+      const commentId = button.dataset.commentId;
+      const commentElement = document.getElementById(`comment-${commentId}`);
+      const isCollapsed = commentElement.dataset.collapsed === 'true';
+      
+      if (isCollapsed) {
+        // Expand comment
+        commentElement.dataset.collapsed = 'false';
+        commentElement.classList.remove('collapsed');
+        
+        // Show content
+        const content = commentElement.querySelector('.collapsible-content');
+        if (content) content.style.display = '';
+        
+        // Update button icon
+        const icon = button.querySelector('i');
+        if (icon) {
+          icon.classList.remove('bi-plus-square');
+          icon.classList.add('bi-dash-square');
+        }
+        
+        // Hide collapsed info
+        const collapsedInfo = commentElement.querySelector('.collapsed-info');
+        if (collapsedInfo) collapsedInfo.style.display = 'none';
+      } else {
+        // Collapse comment
+        commentElement.dataset.collapsed = 'true';
+        commentElement.classList.add('collapsed');
+        
+        // Hide content
+        const content = commentElement.querySelector('.collapsible-content');
+        if (content) content.style.display = 'none';
+        
+        // Update button icon
+        const icon = button.querySelector('i');
+        if (icon) {
+          icon.classList.remove('bi-dash-square');
+          icon.classList.add('bi-plus-square');
+        }
+        
+        // Show collapsed info
+        const collapsedInfo = commentElement.querySelector('.collapsed-info');
+        if (collapsedInfo) collapsedInfo.style.display = '';
+      }
+    }
+  });
+});
+</script>
+
+<!-- Report Modal -->
+<% if user_signed_in? %>
+<div class="modal fade" id="reportRippleModal" tabindex="-1" aria-labelledby="reportRippleModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reportRippleModalLabel">Report Post</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: reports_path, local: true do |form| %>
+        <div class="modal-body">
+          <%= hidden_field_tag :ripple_id, @ripple.id %>
+          <div class="mb-3">
+            <label class="form-label">Select a reason for reporting:</label>
+            <% Report::REASONS.each do |key, label| %>
+              <div class="form-check">
+                <%= radio_button_tag :reason, key, false, class: "form-check-input", required: true %>
+                <%= label_tag "reason_#{key}", label, class: "form-check-label" %>
+              </div>
+            <% end %>
+          </div>
+          <div class="mb-3">
+            <%= label_tag :details, "Additional details (optional):", class: "form-label" %>
+            <%= text_area_tag :details, nil, class: "form-control", rows: 3, placeholder: "Provide any additional context..." %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <%= submit_tag "Submit Report", class: "btn btn-danger" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+<% end %>
+
+<!-- Admin Delete Modal -->
+<% if current_user&.admin? && @ripple.user != current_user %>
+<div class="modal fade" id="adminDeleteModal" tabindex="-1" aria-labelledby="adminDeleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="adminDeleteModalLabel">Admin Delete Post</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: ripple_path(@ripple), method: :delete, local: true do |form| %>
+        <div class="modal-body">
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> You are about to delete this post as an administrator. The user will be notified.
+          </div>
+          <div class="mb-3">
+            <%= label_tag :deletion_reason, "Deletion Reason (required):", class: "form-label" %>
+            <%= text_area_tag :deletion_reason, nil, class: "form-control", rows: 3, 
+                placeholder: "Explain why this post is being removed...", required: true %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <%= submit_tag "Delete Post", class: "btn btn-danger" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+<% end %>

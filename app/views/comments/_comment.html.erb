@@ -1,0 +1,214 @@
+<div class="comment-item mb-3 <%= 'comment-deleted' if comment.is_deleted %>" id="comment-<%= comment.id %>" data-collapsed="false">
+  <div class="d-flex">
+    <!-- Vote buttons -->
+    <div class="me-2">
+      <div class="d-flex flex-column align-items-center comment-vote-buttons" data-comment-id="<%= comment.id %>">
+        <% if user_signed_in? && !comment.is_deleted %>
+          <button class="btn btn-sm p-0 border-0 vote-btn upvote-btn <%= comment.upvoted_by?(current_user) ? 'text-success' : 'text-muted' %>"
+                  data-vote-type="1"
+                  data-comment-id="<%= comment.id %>">
+            <i class="bi bi-caret-up-fill"></i>
+          </button>
+        <% else %>
+          <button class="btn btn-sm text-muted p-0 border-0" disabled>
+            <i class="bi bi-caret-up-fill"></i>
+          </button>
+        <% end %>
+        
+        <small class="comment-score fw-bold <%= comment.score > 0 ? 'text-success' : comment.score < 0 ? 'text-danger' : 'text-muted' %>">
+          <%= comment.score %>
+        </small>
+        
+        <% if user_signed_in? && !comment.is_deleted %>
+          <button class="btn btn-sm p-0 border-0 vote-btn downvote-btn <%= comment.downvoted_by?(current_user) ? 'text-danger' : 'text-muted' %>"
+                  data-vote-type="-1"
+                  data-comment-id="<%= comment.id %>">
+            <i class="bi bi-caret-down-fill"></i>
+          </button>
+        <% else %>
+          <button class="btn btn-sm text-muted p-0 border-0" disabled>
+            <i class="bi bi-caret-down-fill"></i>
+          </button>
+        <% end %>
+      </div>
+    </div>
+    
+    <!-- Comment content -->
+    <div class="flex-grow-1">
+      <div class="comment-header mb-1 d-flex justify-content-between align-items-center">
+        <small class="text-muted">
+          <button class="btn btn-sm btn-link text-muted p-0 me-1 collapse-btn" 
+                  data-comment-id="<%= comment.id %>"
+                  title="Collapse thread">
+            <i class="bi bi-dash-square"></i>
+          </button>
+          <% if comment.is_deleted %>
+            <span class="text-muted">[deleted]</span>
+          <% else %>
+            <%= link_to user_path(comment.user), class: "text-decoration-none fw-bold" do %>
+              <%= comment.user.username %><%= admin_badge(comment.user) %>
+            <% end %>
+          <% end %>
+          • <%= time_ago_in_words(comment.created_at) %> ago
+          <% if comment.updated_at > comment.created_at + 1.minute %>
+            <em>(edited)</em>
+          <% end %>
+        </small>
+        <small class="text-muted collapsed-info" style="display: none;">
+          <% if comment.replies.any? %>
+            (<%= pluralize(comment.replies.count, 'child') %>)
+          <% end %>
+        </small>
+      </div>
+      
+      <div class="collapsible-content">
+        <div class="comment-content mb-2">
+          <% if comment.is_deleted %>
+            <p class="text-muted mb-0"><em>[This comment has been deleted]</em></p>
+          <% else %>
+            <%= simple_format(comment.content, class: "mb-0") %>
+          <% end %>
+        </div>
+        
+        <!-- Comment actions -->
+        <% if user_signed_in? && !comment.is_deleted %>
+          <div class="comment-actions d-flex gap-2">
+          <button class="btn btn-sm btn-link text-muted p-0 reply-button" data-comment-id="<%= comment.id %>">
+            <i class="bi bi-reply"></i> Reply
+          </button>
+          
+          <% if comment.user == current_user %>
+            <%= link_to edit_comment_path(comment), class: "btn btn-sm btn-link text-muted p-0" do %>
+              <i class="bi bi-pencil"></i> Edit
+            <% end %>
+          <% end %>
+          
+          <% if comment.user == current_user || current_user&.admin? %>
+            <% if current_user&.admin? && comment.user != current_user %>
+              <button type="button" class="btn btn-sm btn-link text-danger p-0" 
+                      data-bs-toggle="modal" 
+                      data-bs-target="#adminDeleteComment<%= comment.id %>">
+                <i class="bi bi-trash"></i> Delete
+              </button>
+            <% else %>
+              <%= button_to comment_path(comment), method: :delete,
+                  class: "btn btn-sm btn-link text-danger p-0",
+                  data: { confirm: "Delete this comment?", turbo_confirm: "Delete this comment?" } do %>
+                <i class="bi bi-trash"></i> Delete
+              <% end %>
+            <% end %>
+          <% end %>
+          
+          <% if user_signed_in? && comment.user != current_user %>
+            <button type="button" class="btn btn-sm btn-link text-muted p-0" 
+                    data-bs-toggle="modal" 
+                    data-bs-target="#reportComment<%= comment.id %>">
+              <i class="bi bi-flag"></i> Report
+            </button>
+          <% end %>
+        </div>
+        
+        <!-- Reply form (hidden by default) -->
+        <div class="reply-form mt-2" id="reply-form-<%= comment.id %>">
+          <%= form_with model: [ripple, ripple.comments.build], local: true do |form| %>
+            <%= form.hidden_field :parent_id, value: comment.id %>
+            <div class="mb-2">
+              <%= form.text_area :content, rows: 3, class: "form-control form-control-sm",
+                  placeholder: "Write your reply...", required: true %>
+            </div>
+            <div class="d-flex gap-2">
+              <%= form.submit "Reply", class: "btn btn-sm btn-primary" %>
+              <button type="button" class="btn btn-sm btn-outline-secondary cancel-reply">Cancel</button>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+      
+        <!-- Nested replies -->
+        <% if comment.replies.any? && depth < 5 %>
+          <div class="comment-thread mt-3">
+            <% comment.replies.includes(:user, :votes).each do |reply| %>
+              <%= render 'comments/comment', comment: reply, ripple: ripple, depth: depth + 1 %>
+            <% end %>
+          </div>
+        <% elsif comment.replies.any? %>
+          <div class="mt-2">
+            <small class="text-muted">
+              <i class="bi bi-arrow-return-right"></i> 
+              <%= link_to "Continue this thread →", ripple_path(ripple, anchor: "comment-#{comment.replies.first.id}"), 
+                  class: "text-decoration-none" %>
+            </small>
+          </div>
+        <% end %>
+      </div> <!-- End of collapsible-content -->
+    </div>
+  </div>
+</div>
+
+<!-- Report Comment Modal -->
+<% if user_signed_in? && comment.user != current_user && !comment.is_deleted %>
+<div class="modal fade" id="reportComment<%= comment.id %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Report Comment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: reports_path, local: true do |form| %>
+        <div class="modal-body">
+          <%= hidden_field_tag :comment_id, comment.id %>
+          <div class="mb-3">
+            <label class="form-label">Select a reason for reporting:</label>
+            <% Report::REASONS.each do |key, label| %>
+              <div class="form-check">
+                <%= radio_button_tag "reason_comment_#{comment.id}", key, false, 
+                    name: "reason", class: "form-check-input", required: true %>
+                <%= label_tag "reason_comment_#{comment.id}_#{key}", label, class: "form-check-label" %>
+              </div>
+            <% end %>
+          </div>
+          <div class="mb-3">
+            <%= label_tag :details, "Additional details (optional):", class: "form-label" %>
+            <%= text_area_tag :details, nil, class: "form-control", rows: 3, 
+                placeholder: "Provide any additional context..." %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <%= submit_tag "Submit Report", class: "btn btn-danger" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+<% end %>
+
+<!-- Admin Delete Comment Modal -->
+<% if current_user&.admin? && comment.user != current_user && !comment.is_deleted %>
+<div class="modal fade" id="adminDeleteComment<%= comment.id %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">Admin Delete Comment</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: comment_path(comment), method: :delete, local: true do |form| %>
+        <div class="modal-body">
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> You are about to delete this comment as an administrator. The user will be notified.
+          </div>
+          <div class="mb-3">
+            <%= label_tag :deletion_reason, "Deletion Reason (required):", class: "form-label" %>
+            <%= text_area_tag :deletion_reason, nil, class: "form-control", rows: 3, 
+                placeholder: "Explain why this comment is being removed...", required: true %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <%= submit_tag "Delete Comment", class: "btn btn-danger" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+<% end %>

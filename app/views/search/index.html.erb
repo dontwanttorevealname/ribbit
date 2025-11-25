@@ -1,0 +1,149 @@
+<div class="container">
+  <div class="row">
+    <div class="col-lg-8 mx-auto">
+      <!-- Search Header -->
+      <div class="mb-4">
+        <h2>
+          <i class="bi bi-search"></i> 
+          <% if @query.present? %>
+            Search Results for "<%= @query %>"
+          <% else %>
+            Search Ribbit
+          <% end %>
+        </h2>
+        <% if @query.present? %>
+          <p class="text-muted">Found <%= @total_results %> results</p>
+        <% end %>
+      </div>
+
+      <% if @query.present? %>
+        <!-- Posts Results -->
+        <% if @ripples.any? %>
+          <div class="card mb-4">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">
+                <i class="bi bi-file-text"></i> Posts (<%= @ripples.count %>)
+              </h5>
+            </div>
+            <div class="card-body">
+              <% @ripples.each do |ripple| %>
+                <div class="border-bottom pb-3 mb-3 last:border-0">
+                  <h6>
+                    <%= link_to ripple.title, ripple_path(ripple), class: "text-decoration-none" %>
+                  </h6>
+                  <% if ripple.content.present? %>
+                    <p class="text-muted small mb-2"><%= truncate(ripple.content, length: 150) %></p>
+                  <% end %>
+                  <small class="text-muted">
+                    in <%= link_to "/p/#{ripple.pond.name}", pond_path(ripple.pond), class: "text-decoration-none" %>
+                    • by <%= link_to ripple.user.username, user_path(ripple.user), class: "text-decoration-none" %>
+                    • <%= time_ago_in_words(ripple.created_at) %> ago
+                  </small>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <!-- Comments Results -->
+        <% if @comments.any? %>
+          <div class="card mb-4">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">
+                <i class="bi bi-chat"></i> Comments (<%= @comments.count %>)
+              </h5>
+            </div>
+            <div class="card-body">
+              <% @comments.each do |comment| %>
+                <div class="border-bottom pb-3 mb-3 last:border-0">
+                  <p class="mb-2"><%= truncate(comment.content, length: 200) %></p>
+                  <small class="text-muted">
+                    on <%= link_to comment.ripple.title, ripple_path(comment.ripple), class: "text-decoration-none" %>
+                    • by <%= link_to comment.user.username, user_path(comment.user), class: "text-decoration-none" %>
+                    • <%= time_ago_in_words(comment.created_at) %> ago
+                  </small>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <!-- Ponds Results -->
+        <% if @ponds.any? %>
+          <div class="card mb-4">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">
+                <i class="bi bi-water"></i> Ponds (<%= @ponds.count %>)
+              </h5>
+            </div>
+            <div class="card-body">
+              <% @ponds.each do |pond| %>
+                <div class="border-bottom pb-3 mb-3 last:border-0">
+                  <h6>
+                    <%= link_to "/p/#{pond.name}", pond_path(pond), class: "text-decoration-none" %>
+                  </h6>
+                  <% if pond.description.present? %>
+                    <p class="text-muted small mb-2"><%= truncate(pond.description, length: 150) %></p>
+                  <% end %>
+                  <small class="text-muted">
+                    <%= pond.users.count %> members
+                    • Created <%= time_ago_in_words(pond.created_at) %> ago
+                  </small>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <!-- Users Results -->
+        <% if @users.any? %>
+          <div class="card mb-4">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">
+                <i class="bi bi-people"></i> Users (<%= @users.count %>)
+              </h5>
+            </div>
+            <div class="card-body">
+              <% @users.each do |user| %>
+                <div class="border-bottom pb-3 mb-3 last:border-0">
+                  <h6>
+                    <%= link_to user.username, user_path(user), class: "text-decoration-none" %>
+                    <span class="badge bg-warning text-dark ms-2"><%= user.total_karma %> karma</span>
+                  </h6>
+                  <% if user.bio.present? %>
+                    <p class="text-muted small mb-2"><%= truncate(user.bio, length: 150) %></p>
+                  <% end %>
+                  <small class="text-muted">
+                    <%= user.ripples.count %> posts
+                    • <%= user.comments.count %> comments
+                    • Joined <%= time_ago_in_words(user.created_at) %> ago
+                  </small>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <!-- No Results -->
+        <% if @total_results == 0 %>
+          <div class="card">
+            <div class="card-body text-center py-5">
+              <i class="bi bi-search fs-1 text-muted"></i>
+              <h4 class="text-muted mt-3">No results found</h4>
+              <p class="text-muted">Try searching with different keywords.</p>
+            </div>
+          </div>
+        <% end %>
+      <% else %>
+        <!-- Empty Search State -->
+        <div class="card">
+          <div class="card-body text-center py-5">
+            <i class="bi bi-search fs-1 text-muted"></i>
+            <h4 class="text-muted mt-3">Enter a search term</h4>
+            <p class="text-muted">Search for posts, comments, ponds, or users.</p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,271 @@
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h2>Sign up for Ribbit 🐸</h2>
+        </div>
+        <div class="card-body">
+          <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { class: "registration-form" }) do |f| %>
+            <%= render "devise/shared/error_messages", resource: resource %>
+
+            <div class="mb-3">
+              <%= f.label :email, class: "form-label" %>
+              <%= f.email_field :email, autofocus: true, autocomplete: "email", 
+                  class: "form-control", 
+                  placeholder: "your@email.com",
+                  required: true %>
+              <small class="text-muted">We'll use this for account recovery and notifications</small>
+            </div>
+
+            <div class="mb-3">
+              <%= f.label :username, class: "form-label" %>
+              <%= f.text_field :username, autocomplete: "username", 
+                  class: "form-control", 
+                  placeholder: "Choose a username (3-30 characters, letters, numbers, underscores only)",
+                  required: true %>
+              <small class="text-muted">This will be your unique identifier on Ribbit</small>
+            </div>
+
+            <div class="mb-3">
+              <%= f.label :password, class: "form-label" %>
+              <% if @minimum_password_length %>
+                <small class="text-muted">(<%= @minimum_password_length %> characters minimum)</small>
+              <% end %>
+              <%= f.password_field :password, autocomplete: "new-password", class: "form-control" %>
+            </div>
+
+            <div class="mb-3">
+              <%= f.label :password_confirmation, class: "form-label" %>
+              <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "form-control" %>
+            </div>
+
+            <div class="d-grid">
+              <%= f.submit "Sign up", class: "btn btn-primary" %>
+            </div>
+          <% end %>
+        </div>
+        <div class="card-footer text-center">
+          <%= render "devise/shared/links" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const registrationForm = document.querySelector('.registration-form');
+  if (!registrationForm) return;
+
+  const emailInput = document.getElementById('user_email');
+  const usernameInput = document.getElementById('user_username');
+  const passwordInput = document.getElementById('user_password');
+  const passwordConfirmationInput = document.getElementById('user_password_confirmation');
+  const submitButton = registrationForm.querySelector('input[type="submit"]');
+
+  // Create feedback elements
+  const emailFeedback = document.createElement('div');
+  emailFeedback.className = 'text-danger small mt-1';
+  emailInput.parentNode.appendChild(emailFeedback);
+
+  const usernameFeedback = document.createElement('div');
+  usernameFeedback.className = 'text-danger small mt-1';
+  usernameInput.parentNode.appendChild(usernameFeedback);
+
+  const passwordFeedback = document.createElement('div');
+  passwordFeedback.className = 'text-danger small mt-1';
+  passwordInput.parentNode.appendChild(passwordFeedback);
+
+  const passwordConfirmFeedback = document.createElement('div');
+  passwordConfirmFeedback.className = 'text-danger small mt-1';
+  passwordConfirmationInput.parentNode.appendChild(passwordConfirmFeedback);
+
+  let emailValid = false;
+  let usernameValid = false;
+  let passwordValid = false;
+  let passwordsMatch = false;
+
+  // Email validation with debouncing
+  let emailTimeout;
+  emailInput.addEventListener('input', () => {
+    clearTimeout(emailTimeout);
+    const email = emailInput.value.toLowerCase().trim();
+
+    if (email.length === 0) {
+      emailInput.classList.remove('is-valid', 'is-invalid');
+      emailFeedback.textContent = '';
+      emailValid = false;
+      updateSubmitButton();
+      return;
+    }
+
+    // Basic email format validation
+    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
+      emailInput.classList.remove('is-valid');
+      emailInput.classList.add('is-invalid');
+      emailFeedback.textContent = 'Invalid email format';
+      emailFeedback.className = 'text-danger small mt-1';
+      emailValid = false;
+      updateSubmitButton();
+      return;
+    }
+
+    // Show loading state
+    emailFeedback.textContent = 'Checking email availability...';
+    emailFeedback.className = 'text-muted small mt-1';
+
+    emailTimeout = setTimeout(async () => {
+      try {
+        const response = await fetch(`/users/check_email?email=${encodeURIComponent(email)}`);
+        const data = await response.json();
+
+        if (data.available) {
+          emailInput.classList.remove('is-invalid');
+          emailInput.classList.add('is-valid');
+          emailFeedback.textContent = '✓ Email is available!';
+          emailFeedback.className = 'text-success small mt-1';
+          emailValid = true;
+        } else {
+          emailInput.classList.remove('is-valid');
+          emailInput.classList.add('is-invalid');
+          emailFeedback.textContent = data.message;
+          emailFeedback.className = 'text-danger small mt-1';
+          emailValid = false;
+        }
+        updateSubmitButton();
+      } catch (error) {
+        console.error('Error checking email:', error);
+      }
+    }, 500); // Debounce for 500ms
+  });
+
+  // Username validation with debouncing
+  let usernameTimeout;
+  usernameInput.addEventListener('input', () => {
+    clearTimeout(usernameTimeout);
+    const username = usernameInput.value;
+
+    if (username.length === 0) {
+      usernameInput.classList.remove('is-valid', 'is-invalid');
+      usernameFeedback.textContent = '';
+      usernameValid = false;
+      updateSubmitButton();
+      return;
+    }
+
+    // Show loading state
+    usernameFeedback.textContent = 'Checking username availability...';
+    usernameFeedback.className = 'text-muted small mt-1';
+
+    usernameTimeout = setTimeout(async () => {
+      try {
+        const response = await fetch(`/users/check_username?username=${encodeURIComponent(username)}`);
+        const data = await response.json();
+
+        if (data.available) {
+          usernameInput.classList.remove('is-invalid');
+          usernameInput.classList.add('is-valid');
+          usernameFeedback.textContent = '✓ Username is available!';
+          usernameFeedback.className = 'text-success small mt-1';
+          usernameValid = true;
+        } else {
+          usernameInput.classList.remove('is-valid');
+          usernameInput.classList.add('is-invalid');
+          usernameFeedback.textContent = data.message;
+          usernameFeedback.className = 'text-danger small mt-1';
+          usernameValid = false;
+        }
+        updateSubmitButton();
+      } catch (error) {
+        console.error('Error checking username:', error);
+      }
+    }, 500); // Debounce for 500ms
+  });
+
+  // Password validation
+  passwordInput.addEventListener('input', () => {
+    const password = passwordInput.value;
+
+    if (password.length === 0) {
+      passwordInput.classList.remove('is-valid', 'is-invalid');
+      passwordFeedback.textContent = '';
+      passwordValid = false;
+    } else if (password.length < 6) {
+      passwordInput.classList.remove('is-valid');
+      passwordInput.classList.add('is-invalid');
+      passwordFeedback.textContent = 'Password must be at least 6 characters';
+      passwordFeedback.className = 'text-danger small mt-1';
+      passwordValid = false;
+    } else {
+      passwordInput.classList.remove('is-invalid');
+      passwordInput.classList.add('is-valid');
+      passwordFeedback.textContent = '✓ Password is strong enough';
+      passwordFeedback.className = 'text-success small mt-1';
+      passwordValid = true;
+    }
+
+    // Also check password confirmation match when password changes
+    checkPasswordMatch();
+    updateSubmitButton();
+  });
+
+  // Password confirmation validation
+  passwordConfirmationInput.addEventListener('input', checkPasswordMatch);
+
+  function checkPasswordMatch() {
+    const password = passwordInput.value;
+    const confirmation = passwordConfirmationInput.value;
+
+    if (confirmation.length === 0) {
+      passwordConfirmationInput.classList.remove('is-valid', 'is-invalid');
+      passwordConfirmFeedback.textContent = '';
+      passwordsMatch = false;
+    } else if (password !== confirmation) {
+      passwordConfirmationInput.classList.remove('is-valid');
+      passwordConfirmationInput.classList.add('is-invalid');
+      passwordConfirmFeedback.textContent = 'Passwords do not match';
+      passwordConfirmFeedback.className = 'text-danger small mt-1';
+      passwordsMatch = false;
+    } else {
+      passwordConfirmationInput.classList.remove('is-invalid');
+      passwordConfirmationInput.classList.add('is-valid');
+      passwordConfirmFeedback.textContent = '✓ Passwords match';
+      passwordConfirmFeedback.className = 'text-success small mt-1';
+      passwordsMatch = true;
+    }
+    updateSubmitButton();
+  }
+
+  function updateSubmitButton() {
+    const allValid = emailValid && usernameValid && passwordValid && passwordsMatch;
+    
+    if (allValid) {
+      submitButton.disabled = false;
+      submitButton.classList.remove('btn-secondary');
+      submitButton.classList.add('btn-primary');
+      submitButton.value = 'Sign up';
+    } else {
+      submitButton.disabled = true;
+      submitButton.classList.remove('btn-primary');
+      submitButton.classList.add('btn-secondary');
+      
+      // Show helpful message on button
+      if (!emailValid && emailInput.value) {
+        submitButton.value = 'Fix email to continue';
+      } else if (!usernameValid && usernameInput.value) {
+        submitButton.value = 'Fix username to continue';
+      } else if (!passwordValid && passwordInput.value) {
+        submitButton.value = 'Password too short';
+      } else if (!passwordsMatch && passwordConfirmationInput.value) {
+        submitButton.value = 'Passwords must match';
+      } else {
+        submitButton.value = 'Complete all fields';
+      }
+    }
+  }
+
+  // Initial state
+  updateSubmitButton();
+});
+</script>

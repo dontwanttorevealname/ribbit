@@ -1,0 +1,94 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white">
+          <h4 class="mb-0">
+            <i class="bi bi-flag"></i> Admin: Reports Management
+          </h4>
+        </div>
+        
+        <div class="card-body">
+          <!-- Stats -->
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="alert alert-warning mb-0">
+                <strong><i class="bi bi-exclamation-triangle"></i> Pending Reports:</strong> <%= @pending_count %>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="alert alert-success mb-0">
+                <strong><i class="bi bi-check-circle"></i> Resolved Reports:</strong> <%= @resolved_count %>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reports Table -->
+          <% if @reports && @reports.any? %>
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Type</th>
+                    <th>Reported By</th>
+                    <th>Reason</th>
+                    <th>Reported</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @reports.each do |report| %>
+                    <tr class="<%= 'table-warning' if report.status == 'pending' %>">
+                      <td>
+                        <% case report.status %>
+                        <% when 'pending' %>
+                          <span class="badge bg-warning text-dark">Pending</span>
+                        <% when 'resolved' %>
+                          <span class="badge bg-success">Resolved</span>
+                        <% when 'dismissed' %>
+                          <span class="badge bg-secondary">Dismissed</span>
+                        <% else %>
+                          <span class="badge bg-info"><%= report.status %></span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <%= report.reported_type %>
+                        <% if report.reported.nil? && report.reported_content_snapshot.present? %>
+                          <span class="badge bg-secondary">Deleted</span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <% if report.reporter.present? %>
+                          <%= link_to report.reporter.username, user_path(report.reporter), class: "text-decoration-none" %>
+                        <% else %>
+                          <span class="text-muted">[Deleted User]</span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <%= Report::REASONS[report.reason.to_sym] %>
+                      </td>
+                      <td>
+                        <%= time_ago_in_words(report.created_at) %> ago
+                      </td>
+                      <td>
+                        <%= link_to admin_report_path(report), class: "btn btn-sm btn-primary" do %>
+                          <i class="bi bi-eye"></i> View
+                        <% end %>
+                      </td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <div class="text-center py-4">
+              <i class="bi bi-flag-fill fs-1 text-muted"></i>
+              <p class="text-muted mt-2">No reports to review</p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

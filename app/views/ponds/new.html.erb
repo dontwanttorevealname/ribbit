@@ -1,0 +1,214 @@
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h2 class="mb-0">
+            <i class="bi bi-water"></i> Create a New Pond
+          </h2>
+          <p class="mb-0 mt-2">Start your own community around a topic you're passionate about</p>
+        </div>
+        <div class="card-body">
+          <%= form_with(model: @pond, local: true) do |form| %>
+            <% if @pond.errors.any? %>
+              <div class="alert alert-danger">
+                <h5 class="alert-heading">
+                  <i class="bi bi-exclamation-triangle"></i> 
+                  <%= pluralize(@pond.errors.count, "error") %> prohibited this pond from being created:
+                </h5>
+                <ul class="mb-0">
+                  <% @pond.errors.full_messages.each do |message| %>
+                    <li><%= message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+
+            <!-- Pond Name -->
+            <div class="mb-4">
+              <%= form.label :name, "Pond Name", class: "form-label fw-bold" %>
+              <div class="input-group">
+                <span class="input-group-text">/p/</span>
+                <%= form.text_field :name, class: "form-control", 
+                    placeholder: "technology", 
+                    pattern: "[a-zA-Z0-9_]+",
+                    maxlength: 50,
+                    id: "pond-name",
+                    required: true %>
+              </div>
+              <small class="form-text text-muted">
+                <i class="bi bi-info-circle"></i> 
+                3-50 characters, only letters, numbers, and underscores (no spaces)
+              </small>
+              <small id="name-feedback" class="form-text"></small>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-4">
+              <%= form.label :description, "Description", class: "form-label fw-bold" %>
+              <%= form.text_area :description, class: "form-control", rows: 3,
+                  placeholder: "A place to discuss the latest in technology, gadgets, and digital innovation...",
+                  maxlength: 500,
+                  id: "pond-description",
+                  required: true %>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="form-text text-muted">
+                  <i class="bi bi-info-circle"></i> Describe what your pond is about
+                </small>
+                <small class="form-text" id="description-counter">
+                  <span id="description-count">0</span> / 500
+                </small>
+              </div>
+            </div>
+
+            <!-- Category -->
+            <div class="mb-4">
+              <%= form.label :category, "Category", class: "form-label fw-bold" %>
+              <%= form.select :category, options_for_select(Pond::CATEGORIES), 
+                  { prompt: "Select a category..." }, 
+                  class: "form-select form-select-lg",
+                  required: true %>
+              <small class="form-text text-muted">
+                <i class="bi bi-tag"></i> Choose the category that best fits your pond
+              </small>
+            </div>
+
+            <!-- Rules -->
+            <div class="mb-4">
+              <%= form.label :rules, "Pond Rules (Optional)", class: "form-label fw-bold" %>
+              <%= form.text_area :rules, class: "form-control", rows: 5,
+                  placeholder: "1. Be respectful and civil\n2. No spam or self-promotion\n3. Stay on topic\n4. No hate speech or harassment\n5. Follow Ribbit's general guidelines",
+                  maxlength: 2000,
+                  id: "pond-rules" %>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="form-text text-muted">
+                  <i class="bi bi-list-check"></i> Set community guidelines (you can edit these later)
+                </small>
+                <small class="form-text" id="rules-counter">
+                  <span id="rules-count">0</span> / 2000
+                </small>
+              </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <%= link_to ponds_path, class: "btn btn-lg btn-outline-secondary" do %>
+                <i class="bi bi-x-circle"></i> Cancel
+              <% end %>
+              <%= form.button type: "submit", class: "btn btn-lg btn-primary", id: "create-pond-button" do %>
+                <i class="bi bi-plus-circle"></i> Create Pond
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      
+      <!-- Tips Card -->
+      <div class="card mt-3 border-info">
+        <div class="card-header bg-info bg-opacity-10">
+          <h6 class="mb-0">
+            <i class="bi bi-lightbulb"></i> Tips for Creating a Great Pond
+          </h6>
+        </div>
+        <div class="card-body">
+          <ul class="mb-0">
+            <li>Choose a clear, memorable name that represents your topic</li>
+            <li>Write a detailed description to help users understand your pond's purpose</li>
+            <li>Set clear rules to maintain a positive, friendly community atmosphere</li>
+            <li>All ponds are public and welcoming to everyone!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Character counters
+  const descriptionField = document.getElementById('pond-description');
+  const descriptionCount = document.getElementById('description-count');
+  const rulesField = document.getElementById('pond-rules');
+  const rulesCount = document.getElementById('rules-count');
+  
+  function updateCounter(field, countElement) {
+    countElement.textContent = field.value.length;
+  }
+  
+  descriptionField.addEventListener('input', function() {
+    updateCounter(this, descriptionCount);
+  });
+  
+  rulesField.addEventListener('input', function() {
+    updateCounter(this, rulesCount);
+  });
+  
+  // Initial counts
+  updateCounter(descriptionField, descriptionCount);
+  updateCounter(rulesField, rulesCount);
+  
+  // Pond name validation
+  const nameField = document.getElementById('pond-name');
+  const nameFeedback = document.getElementById('name-feedback');
+  let nameTimer;
+  
+  function validateName(name) {
+    if (!name) {
+      nameFeedback.textContent = '';
+      nameFeedback.className = 'form-text';
+      nameField.classList.remove('is-valid', 'is-invalid');
+      return;
+    }
+    
+    if (name.length < 3) {
+      nameFeedback.textContent = 'Name is too short (minimum 3 characters)';
+      nameFeedback.className = 'form-text text-danger';
+      nameField.classList.add('is-invalid');
+      return;
+    }
+    
+    if (!/^[a-zA-Z0-9_]+$/.test(name)) {
+      nameFeedback.textContent = 'Only letters, numbers, and underscores allowed';
+      nameFeedback.className = 'form-text text-danger';
+      nameField.classList.add('is-invalid');
+      return;
+    }
+    
+    // Check if name is available
+    fetch('/ponds/check_name?name=' + encodeURIComponent(name))
+      .then(response => response.json())
+      .then(data => {
+        if (data.available) {
+          nameFeedback.textContent = 'Pond name is available! ✓';
+          nameFeedback.className = 'form-text text-success';
+          nameField.classList.remove('is-invalid');
+          nameField.classList.add('is-valid');
+        } else {
+          nameFeedback.textContent = 'This pond name is already taken';
+          nameFeedback.className = 'form-text text-danger';
+          nameField.classList.remove('is-valid');
+          nameField.classList.add('is-invalid');
+        }
+      })
+      .catch(error => {
+        console.error('Error checking pond name:', error);
+      });
+  }
+  
+  nameField.addEventListener('input', function() {
+    clearTimeout(nameTimer);
+    const name = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (name !== this.value) {
+      this.value = name;
+    }
+    nameTimer = setTimeout(() => {
+      validateName(name);
+    }, 500);
+  });
+  
+  nameField.addEventListener('blur', function() {
+    clearTimeout(nameTimer);
+    validateName(this.value);
+  });
+});
+</script>

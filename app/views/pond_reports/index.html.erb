@@ -1,0 +1,120 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-10 offset-md-1">
+      <div class="card shadow-sm">
+        <div class="card-header bg-warning text-dark">
+          <h4 class="mb-0">
+            <i class="bi bi-flag-fill"></i> Community Reports for /p/<%= @pond.name %>
+          </h4>
+        </div>
+        <div class="card-body">
+          <!-- Navigation -->
+          <div class="mb-3">
+            <%= link_to pond_path(@pond), class: "btn btn-sm btn-outline-secondary" do %>
+              <i class="bi bi-arrow-left"></i> Back to Pond
+            <% end %>
+            <%= link_to pond_members_path(@pond), class: "btn btn-sm btn-outline-primary" do %>
+              <i class="bi bi-people"></i> View Members
+            <% end %>
+          </div>
+          
+          <% if @reports.any? %>
+            <div class="alert alert-info">
+              <i class="bi bi-info-circle"></i> 
+              These are reports for violations of your community rules. Site-wide violations go to site admins.
+            </div>
+            
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Reported Content</th>
+                    <th>Type</th>
+                    <th>Author</th>
+                    <th>Reported By</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @reports.each do |report| %>
+                    <tr>
+                      <td>
+                        <% if report.reported %>
+                          <% if report.reported_type == 'Ripple' %>
+                            <%= link_to ripple_path(report.reported), target: "_blank", class: "text-decoration-none" do %>
+                              <i class="bi bi-box-arrow-up-right"></i>
+                              <%= truncate(report.reported.title, length: 50) %>
+                            <% end %>
+                          <% elsif report.reported_type == 'Comment' %>
+                            <%= link_to ripple_path(report.reported.ripple, anchor: "comment-#{report.reported.id}"), 
+                                target: "_blank", class: "text-decoration-none" do %>
+                              <i class="bi bi-box-arrow-up-right"></i>
+                              <%= truncate(report.reported.content, length: 50) %>
+                            <% end %>
+                          <% end %>
+                        <% else %>
+                          <span class="text-muted">[Content Deleted]</span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <% if report.reported_type == 'Ripple' %>
+                          <span class="badge bg-primary">Post</span>
+                        <% else %>
+                          <span class="badge bg-secondary">Comment</span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <% if report.reported&.user %>
+                          <%= link_to report.reported.user.username, user_path(report.reported.user), 
+                              class: "text-decoration-none" %>
+                        <% elsif report.content_snapshot %>
+                          <% snapshot = JSON.parse(report.content_snapshot) %>
+                          <%= snapshot['author'] %> <span class="text-muted">(deleted)</span>
+                        <% else %>
+                          <span class="text-muted">Unknown</span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <% if report.reporter_type == 'User' %>
+                          <%= User.find_by(id: report.reporter_id)&.username || 'Deleted User' %>
+                        <% else %>
+                          Anonymous
+                        <% end %>
+                      </td>
+                      <td>
+                        <small class="text-muted">
+                          <%= report.created_at.strftime("%b %d, %I:%M %p") %>
+                        </small>
+                      </td>
+                      <td>
+                        <div class="btn-group btn-group-sm">
+                          <%= link_to "View", pond_report_path(@pond, report), 
+                              class: "btn btn-outline-info" %>
+                          <%= button_to "Resolve", resolve_pond_report_path(@pond, report),
+                              method: :patch,
+                              class: "btn btn-outline-success",
+                              data: { confirm: "Mark this report as resolved?", turbo_confirm: "Mark this report as resolved?" } %>
+                          <%= button_to "Dismiss", dismiss_pond_report_path(@pond, report),
+                              method: :patch,
+                              class: "btn btn-outline-danger",
+                              data: { confirm: "Dismiss this report?", turbo_confirm: "Dismiss this report?" } %>
+                        </div>
+                      </td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <div class="text-center py-5">
+              <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+              <h4 class="mt-3">No pending reports!</h4>
+              <p class="text-muted">Your community is running smoothly.</p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

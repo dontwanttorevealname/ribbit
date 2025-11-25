@@ -1,0 +1,157 @@
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header">
+          <h2>Create a New Post 🌊</h2>
+        </div>
+        <div class="card-body">
+          <%= form_with(model: @ripple, local: true) do |form| %>
+            <% if @ripple.errors.any? %>
+              <div class="alert alert-danger">
+                <h4><%= pluralize(@ripple.errors.count, "error") %> prohibited this post from being saved:</h4>
+                <ul>
+                  <% @ripple.errors.full_messages.each do |message| %>
+                    <li><%= message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+
+            <div class="mb-4">
+              <%= form.label :title, "Post Title", class: "form-label" %>
+              <%= form.text_field :title, class: "form-control form-control-lg", 
+                  placeholder: "Enter an interesting title for your post", required: true,
+                  id: "post-title" %>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="form-text text-muted">Maximum 300 characters</small>
+                <small class="form-text" id="title-counter">
+                  <span id="title-count">0</span> / 300
+                </small>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <%= form.label :pond_id, "Select Community", class: "form-label" %>
+              <%= form.select :pond_id, 
+                  options_for_select(@ponds.map { |p| ["/p/#{p.name} - #{p.description.truncate(50)}", p.id] }, @ripple.pond_id),
+                  { prompt: "Choose a community to post in..." }, 
+                  class: "form-select form-select-lg", required: true %>
+              <small class="form-text text-muted">Select which pond (community) this post belongs to</small>
+            </div>
+
+            <div class="mb-4 position-relative">
+              <%= form.label :content, "Post Description", class: "form-label" %>
+              <%= form.text_area :content, class: "form-control", rows: 8,
+                  placeholder: "Write your post content here (max 1500 characters excluding spaces)...", 
+                  id: "post-content", required: true %>
+              <div class="d-flex justify-content-between mt-2">
+                <small class="form-text text-muted">Maximum 1500 characters (spaces not counted)</small>
+                <small class="form-text" id="char-counter">
+                  <span id="char-count">0</span> / 1500 chars
+                </small>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <%= link_to "Cancel", root_path, class: "btn btn-secondary" %>
+              <%= form.submit "Create Post", class: "btn btn-primary", id: "submit-post" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const titleField = document.getElementById('post-title');
+  const titleCount = document.getElementById('title-count');
+  const titleCounter = document.getElementById('title-counter');
+  
+  const contentField = document.getElementById('post-content');
+  const charCount = document.getElementById('char-count');
+  const submitButton = document.getElementById('submit-post');
+  const charCounter = document.getElementById('char-counter');
+  
+  function countCharsNoSpaces(text) {
+    // Count characters excluding spaces
+    return text.replace(/\s/g, '').length;
+  }
+  
+  function updateTitleCount() {
+    const text = titleField.value;
+    const count = text.length;
+    
+    titleCount.textContent = count;
+    
+    // Change color based on character count
+    if (count > 300) {
+      titleCounter.classList.remove('text-muted', 'text-warning');
+      titleCounter.classList.add('text-danger');
+      submitButton.disabled = true;
+      submitButton.textContent = 'Title too long (max 300)';
+    } else if (count > 270) {
+      titleCounter.classList.remove('text-muted', 'text-danger');
+      titleCounter.classList.add('text-warning');
+      if (!contentField.value || countCharsNoSpaces(contentField.value) <= 1500) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Create Post';
+      }
+    } else {
+      titleCounter.classList.remove('text-warning', 'text-danger');
+      titleCounter.classList.add('text-muted');
+      if (!contentField.value || countCharsNoSpaces(contentField.value) <= 1500) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Create Post';
+      }
+    }
+  }
+  
+  function updateCharCount() {
+    const text = contentField.value;
+    const count = countCharsNoSpaces(text);
+    
+    charCount.textContent = count;
+    
+    // Change color based on character count
+    if (count > 1500) {
+      charCounter.classList.remove('text-muted', 'text-warning');
+      charCounter.classList.add('text-danger');
+      submitButton.disabled = true;
+      submitButton.textContent = 'Too many characters (max 1500)';
+    } else if (count > 1350) {
+      charCounter.classList.remove('text-muted', 'text-danger');
+      charCounter.classList.add('text-warning');
+      if (!titleField.value || titleField.value.length <= 300) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Create Post';
+      }
+    } else {
+      charCounter.classList.remove('text-warning', 'text-danger');
+      charCounter.classList.add('text-muted');
+      if (!titleField.value || titleField.value.length <= 300) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Create Post';
+      }
+    }
+  }
+  
+  // Update counters on input
+  titleField.addEventListener('input', updateTitleCount);
+  contentField.addEventListener('input', updateCharCount);
+  
+  // Also update on paste
+  titleField.addEventListener('paste', function() {
+    setTimeout(updateTitleCount, 10);
+  });
+  contentField.addEventListener('paste', function() {
+    setTimeout(updateCharCount, 10);
+  });
+  
+  // Initial counts
+  updateTitleCount();
+  updateCharCount();
+});
+</script>

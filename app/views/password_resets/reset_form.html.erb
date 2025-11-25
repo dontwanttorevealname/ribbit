@@ -1,0 +1,77 @@
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h4 class="mb-0"><i class="bi bi-check-circle"></i> Create New Password</h4>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-success">
+            <i class="bi bi-check"></i> 
+            Code verified! You can now create a new password for your account.
+          </div>
+          
+          <%= form_with url: reset_password_password_resets_path, method: :patch, local: true do |f| %>
+            <div class="mb-3">
+              <%= f.label :password, "New Password", class: "form-label" %>
+              <%= f.password_field :password, 
+                  class: "form-control", 
+                  placeholder: "Enter new password",
+                  minlength: 6,
+                  required: true,
+                  autofocus: true %>
+              <small class="form-text text-muted">
+                Minimum 6 characters
+              </small>
+            </div>
+            
+            <div class="mb-3">
+              <%= f.label :password_confirmation, "Confirm New Password", class: "form-label" %>
+              <%= f.password_field :password_confirmation, 
+                  class: "form-control", 
+                  placeholder: "Confirm new password",
+                  minlength: 6,
+                  required: true %>
+            </div>
+            
+            <div class="form-check mb-3">
+              <input type="checkbox" class="form-check-input" id="showPassword">
+              <label class="form-check-label" for="showPassword">
+                Show passwords
+              </label>
+            </div>
+            
+            <div class="d-grid gap-2">
+              <%= f.submit "Reset Password", class: "btn btn-success" %>
+            </div>
+          <% end %>
+          
+          <hr>
+          
+          <div class="text-center">
+            <p class="mb-0 text-muted">
+              <i class="bi bi-clock"></i> 
+              This form will expire in a few minutes for security reasons.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const showPasswordCheckbox = document.getElementById('showPassword');
+  const passwordField = document.querySelector('input[name="password"]');
+  const confirmPasswordField = document.querySelector('input[name="password_confirmation"]');
+  
+  if (showPasswordCheckbox && passwordField && confirmPasswordField) {
+    showPasswordCheckbox.addEventListener('change', function() {
+      const type = this.checked ? 'text' : 'password';
+      passwordField.type = type;
+      confirmPasswordField.type = type;
+    });
+  }
+});
+</script>

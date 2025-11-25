@@ -1,0 +1,222 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-8 mx-auto">
+      <!-- Report Details -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-danger text-white">
+          <h4 class="mb-0">
+            <i class="bi bi-flag"></i> Report Details
+          </h4>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <strong>Status:</strong>
+              <% case @report.status %>
+              <% when 'pending' %>
+                <span class="badge bg-warning text-dark">Pending</span>
+              <% when 'resolved' %>
+                <span class="badge bg-success">Resolved</span>
+              <% when 'dismissed' %>
+                <span class="badge bg-secondary">Dismissed</span>
+              <% end %>
+            </div>
+            <div class="col-md-6">
+              <strong>Reported:</strong> <%= time_ago_in_words(@report.created_at) %> ago
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <strong>Reporter:</strong> 
+              <%= link_to @report.reporter.username, user_path(@report.reporter) %>
+            </div>
+            <div class="col-md-6">
+              <strong>Reason:</strong> <%= Report::REASONS[@report.reason.to_sym] %>
+            </div>
+          </div>
+
+          <% if @report.details.present? %>
+            <div class="mb-3">
+              <strong>Additional Details:</strong>
+              <p class="mt-2 p-3 bg-light"><%= @report.details %></p>
+            </div>
+          <% end %>
+
+          <% if @report.resolved_by.present? %>
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <strong>Resolved by:</strong> 
+                <%= link_to @report.resolved_by.username, user_path(@report.resolved_by) %>
+              </div>
+              <div class="col-md-6">
+                <strong>Resolved at:</strong> 
+                <%= @report.resolved_at.strftime("%B %d, %Y at %I:%M %p") %>
+              </div>
+            </div>
+          <% end %>
+
+          <% if @report.admin_notes.present? %>
+            <div class="mb-3">
+              <strong>Admin Notes:</strong>
+              <p class="mt-2 p-3 bg-light"><%= @report.admin_notes %></p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- Reported Content -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+          <h5 class="mb-0">Reported <%= @report.reported_type %></h5>
+        </div>
+        <div class="card-body">
+          <% if @reported_content.present? %>
+            <% if @reported_content.is_a?(Ripple) %>
+              <div class="border p-3 bg-light">
+                <h6><%= @reported_content.title %></h6>
+                <p class="mb-2"><%= @reported_content.content %></p>
+                <small class="text-muted">
+                  By <%= link_to @reported_content.user.username, user_path(@reported_content.user) %>
+                  in <%= link_to "/p/#{@reported_content.pond.name}", pond_path(@reported_content.pond) %>
+                </small>
+                <div class="mt-3">
+                  <%= link_to ripple_path(@reported_content), class: "btn btn-sm btn-info", target: "_blank" do %>
+                    <i class="bi bi-box-arrow-up-right"></i> View Post
+                  <% end %>
+                </div>
+              </div>
+            <% elsif @reported_content.is_a?(Comment) %>
+              <div class="border p-3 bg-light">
+                <% if @reported_content.is_deleted %>
+                  <p class="text-muted"><em>[This comment has been deleted]</em></p>
+                <% else %>
+                  <p class="mb-2"><%= @reported_content.content %></p>
+                <% end %>
+                <small class="text-muted">
+                  By <%= link_to @reported_content.user.username, user_path(@reported_content.user) %>
+                  on post: <%= link_to @reported_content.ripple.title, ripple_path(@reported_content.ripple) %>
+                </small>
+                <div class="mt-3">
+                  <%= link_to ripple_path(@reported_content.ripple, anchor: "comment-#{@reported_content.id}"), 
+                      class: "btn btn-sm btn-info", target: "_blank" do %>
+                    <i class="bi bi-box-arrow-up-right"></i> View Comment
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          <% elsif @report.reported_content_snapshot.present? %>
+            <% snapshot = JSON.parse(@report.reported_content_snapshot) %>
+            <div class="border p-3 bg-light">
+              <div class="alert alert-danger mb-3">
+                <i class="bi bi-trash"></i> This content has been deleted
+              </div>
+              <% if snapshot['type'] == 'Ripple' %>
+                <h6><%= snapshot['title'] %></h6>
+                <p class="mb-2"><%= snapshot['content'] %></p>
+                <small class="text-muted">
+                  Was posted by <strong><%= snapshot['author'] %></strong>
+                  in /p/<%= snapshot['pond'] %>
+                  on <%= DateTime.parse(snapshot['created_at']).strftime("%B %d, %Y") %>
+                </small>
+              <% elsif snapshot['type'] == 'Comment' %>
+                <p class="mb-2"><%= snapshot['content'] %></p>
+                <small class="text-muted">
+                  Was posted by <strong><%= snapshot['author'] %></strong>
+                  on post: <%= snapshot['ripple_title'] %>
+                  on <%= DateTime.parse(snapshot['created_at']).strftime("%B %d, %Y") %>
+                </small>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="text-muted">Content has been deleted and no snapshot is available.</p>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- Related Reports -->
+      <% if @related_reports.any? %>
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-light">
+            <h5 class="mb-0">Other Reports for This Content</h5>
+          </div>
+          <div class="card-body">
+            <% @related_reports.each do |related| %>
+              <div class="border-bottom pb-2 mb-2">
+                <strong><%= related.reporter.username %></strong> reported for 
+                <strong><%= Report::REASONS[related.reason.to_sym] %></strong>
+                <span class="text-muted">(<%= time_ago_in_words(related.created_at) %> ago)</span>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Admin Actions -->
+      <% if @report.status == 'pending' %>
+        <div class="card shadow-sm">
+          <div class="card-header bg-warning">
+            <h5 class="mb-0">Admin Actions</h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6">
+                <%= form_with url: resolve_admin_report_path(@report), method: :patch do |form| %>
+                  <h6>Resolve Report</h6>
+                  <div class="mb-3">
+                    <%= form.text_area :admin_notes, class: "form-control", rows: 3, 
+                        placeholder: "Admin notes (optional)..." %>
+                  </div>
+                  <div class="form-check mb-3">
+                    <%= form.check_box :delete_content, class: "form-check-input", id: "deleteContentCheck" %>
+                    <%= form.label :delete_content, "Delete reported content", class: "form-check-label" %>
+                  </div>
+                  <div class="mb-3" id="deletionReasonField" style="display: none;">
+                    <%= form.text_area :deletion_reason, class: "form-control", rows: 2, 
+                        placeholder: "Deletion reason (required if deleting)..." %>
+                  </div>
+                  <%= form.submit "Resolve & Take Action", class: "btn btn-success" %>
+                <% end %>
+              </div>
+              <div class="col-md-6">
+                <%= form_with url: dismiss_admin_report_path(@report), method: :patch do |form| %>
+                  <h6>Dismiss Report</h6>
+                  <div class="mb-3">
+                    <%= form.text_area :admin_notes, class: "form-control", rows: 3, 
+                        placeholder: "Reason for dismissal (optional)..." %>
+                  </div>
+                  <%= form.submit "Dismiss Report", class: "btn btn-secondary" %>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+      <div class="mt-3">
+        <%= link_to admin_reports_path, class: "btn btn-outline-secondary" do %>
+          <i class="bi bi-arrow-left"></i> Back to Reports
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const deleteCheck = document.getElementById('deleteContentCheck');
+  const deletionField = document.getElementById('deletionReasonField');
+  
+  if (deleteCheck) {
+    deleteCheck.addEventListener('change', function() {
+      if (this.checked) {
+        deletionField.style.display = 'block';
+        deletionField.querySelector('textarea').required = true;
+      } else {
+        deletionField.style.display = 'none';
+        deletionField.querySelector('textarea').required = false;
+      }
+    });
+  }
+});
+</script>

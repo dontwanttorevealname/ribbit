@@ -1,0 +1,96 @@
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h3 class="mb-0">
+            <i class="bi bi-person-gear"></i> Edit Profile
+          </h3>
+        </div>
+        <div class="card-body">
+          <%= form_with model: @user, local: true do |form| %>
+            <% if @user.errors.any? %>
+              <div class="alert alert-danger">
+                <ul class="mb-0">
+                  <% @user.errors.full_messages.each do |message| %>
+                    <li><%= message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+            
+            <div class="mb-3">
+              <label class="form-label fw-bold">Username</label>
+              <div class="form-control-plaintext">
+                <strong>@<%= @user.username %></strong>
+                <small class="text-muted d-block">Username cannot be changed</small>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <%= form.label :bio, "Bio", class: "form-label fw-bold" %>
+              <%= form.text_area :bio, rows: 6, class: "form-control", 
+                  placeholder: "Tell us about yourself...",
+                  maxlength: 1000,
+                  id: "user-bio" %>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="form-text text-muted">
+                  <i class="bi bi-info-circle"></i> Describe yourself, your interests, etc.
+                </small>
+                <small class="form-text" id="bio-counter">
+                  <span id="bio-count">0</span> / 1000
+                </small>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-bold">Account Stats</label>
+              <div class="row text-center bg-light p-3 rounded">
+                <div class="col-4">
+                  <h5 class="mb-0"><%= @user.ripples.count %></h5>
+                  <small class="text-muted">Posts</small>
+                </div>
+                <div class="col-4">
+                  <h5 class="mb-0"><%= @user.comments.count %></h5>
+                  <small class="text-muted">Comments</small>
+                </div>
+                <div class="col-4">
+                  <h5 class="mb-0"><%= @user.total_karma %></h5>
+                  <small class="text-muted">Karma</small>
+                </div>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-bold">Cake Day</label>
+              <div class="form-control-plaintext">
+                <i class="bi bi-cake2"></i> <%= @user.cake_day&.strftime("%B %d, %Y") || @user.created_at.strftime("%B %d, %Y") %>
+              </div>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <%= link_to user_path(@user), class: "btn btn-outline-secondary" do %>
+                <i class="bi bi-x-circle"></i> Cancel
+              <% end %>
+              <%= form.submit "Save Changes", class: "btn btn-primary" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const bioField = document.getElementById('user-bio');
+  const bioCount = document.getElementById('bio-count');
+  
+  function updateBioCount() {
+    bioCount.textContent = bioField.value.length;
+  }
+  
+  bioField.addEventListener('input', updateBioCount);
+  updateBioCount(); // Initial count
+});
+</script>

@@ -1,0 +1,275 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-8">
+      <!-- Pond Header Card -->
+      <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <h1 class="card-title mb-3">
+                <span class="text-primary">/p/</span><%= @pond.name %>
+              </h1>
+              <p class="card-text lead"><%= @pond.description %></p>
+            </div>
+          </div>
+          <div class="d-flex gap-4 mt-3">
+            <small class="text-muted">
+              <i class="bi bi-people-fill"></i> 
+              <strong><%= @pond.users.count %></strong> members
+            </small>
+            <% if @pond.category %>
+              <small class="text-muted">
+                <i class="bi bi-tag-fill"></i> <%= @pond.category %>
+              </small>
+            <% end %>
+            <small class="text-muted">
+              <i class="bi bi-water"></i> 
+              <strong><%= @pond.ripples.count %></strong> ripples
+            </small>
+            <small class="text-muted">
+              <i class="bi bi-calendar"></i> 
+              Created <%= time_ago_in_words(@pond.created_at) %> ago
+            </small>
+          </div>
+        </div>
+      </div>
+      
+      <% if user_signed_in? && @is_member %>
+        <div class="mb-3">
+          <%= link_to "Create Post in this Pond", new_ripple_path(pond_id: @pond.id), 
+              class: "btn btn-primary" %>
+        </div>
+      <% end %>
+      
+      <!-- Sorting Options -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>Posts</h4>
+        <div class="btn-group" role="group">
+          <%= link_to "Hot", pond_path(@pond, sort: 'hot'), 
+              class: "btn btn-sm #{@sort == 'hot' ? 'btn-primary' : 'btn-outline-primary'}" %>
+          <%= link_to "New", pond_path(@pond, sort: 'new'), 
+              class: "btn btn-sm #{@sort == 'new' ? 'btn-primary' : 'btn-outline-primary'}" %>
+          <%= link_to "Top", pond_path(@pond, sort: 'top'), 
+              class: "btn btn-sm #{@sort == 'top' ? 'btn-primary' : 'btn-outline-primary'}" %>
+        </div>
+      </div>
+      
+      <!-- Ripples List -->
+      <div class="ripples-list">
+        <% if @ripples.any? %>
+          <% @ripples.each do |ripple| %>
+            <div class="card mb-3 hover-shadow">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-auto">
+                    <div class="text-center" style="min-width: 60px;">
+                      <% if user_signed_in? %>
+                        <%= button_to vote_ripple_path(ripple, vote_type: 1), 
+                            method: :post, class: "btn btn-sm #{ripple.upvoted_by?(current_user) ? 'btn-success' : 'btn-outline-secondary'} border-0" do %>
+                          <i class="bi bi-arrow-up-short fs-5"></i>
+                        <% end %>
+                      <% else %>
+                        <button class="btn btn-sm btn-outline-secondary border-0" disabled>
+                          <i class="bi bi-arrow-up-short fs-5"></i>
+                        </button>
+                      <% end %>
+                      
+                      <div class="my-1 fw-bold <%= ripple.score > 0 ? 'text-success' : ripple.score < 0 ? 'text-danger' : '' %>">
+                        <%= ripple.score %>
+                      </div>
+                      
+                      <% if user_signed_in? %>
+                        <%= button_to vote_ripple_path(ripple, vote_type: -1), 
+                            method: :post, class: "btn btn-sm #{ripple.downvoted_by?(current_user) ? 'btn-danger' : 'btn-outline-secondary'} border-0" do %>
+                          <i class="bi bi-arrow-down-short fs-5"></i>
+                        <% end %>
+                      <% else %>
+                        <button class="btn btn-sm btn-outline-secondary border-0" disabled>
+                          <i class="bi bi-arrow-down-short fs-5"></i>
+                        </button>
+                      <% end %>
+                    </div>
+                  </div>
+                  <div class="col">
+                    <h5 class="card-title mb-2">
+                      <%= link_to ripple.title, ripple_path(ripple), 
+                          class: "text-decoration-none text-dark" %>
+                    </h5>
+                    <% if ripple.content.present? %>
+                      <p class="card-text text-muted mb-2">
+                        <%= truncate(ripple.content, length: 200) %>
+                      </p>
+                    <% end %>
+                    <div class="d-flex gap-3 flex-wrap">
+                      <small class="text-muted">
+                        <i class="bi bi-person"></i>
+                        <%= link_to ripple.user.username, user_path(ripple.user), class: "text-decoration-none" %>
+                      </small>
+                      <small class="text-muted">
+                        <i class="bi bi-clock"></i>
+                        <%= time_ago_in_words(ripple.created_at) %> ago
+                      </small>
+                      <small class="text-muted">
+                        <i class="bi bi-chat"></i>
+                        <%= ripple.comments_count || 0 %> comments
+                      </small>
+                      <small class="text-muted">
+                        <i class="bi bi-eye"></i>
+                        <%= ripple.view_count || 0 %> views
+                      </small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% end %>
+          
+          <!-- Pagination placeholder -->
+          <div class="text-center mt-4">
+            <p class="text-muted">Showing <%= @ripples.count %> posts</p>
+          </div>
+        <% else %>
+          <div class="card">
+            <div class="card-body text-center py-5">
+              <i class="bi bi-water fs-1 text-muted mb-3 d-block"></i>
+              <h3 class="text-muted">No ripples yet!</h3>
+              <p class="text-muted">Be the first to create a ripple in this pond.</p>
+              <% if user_signed_in? && @is_member %>
+                <%= link_to "Create First Post", new_ripple_path(pond_id: @pond.id), 
+                    class: "btn btn-primary mt-3" %>
+              <% elsif user_signed_in? %>
+                <p class="text-muted mt-3">Join this pond to start posting!</p>
+              <% else %>
+                <%= link_to "Sign in to post", new_user_session_path, 
+                    class: "btn btn-outline-primary mt-3" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    
+    <div class="col-md-4">
+      <!-- Membership Card -->
+      <div class="card mb-3 shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Membership</h5>
+          
+          <% if user_signed_in? %>
+            <% if @is_member %>
+              <div class="alert alert-success mb-3">
+                <i class="bi bi-check-circle"></i> You are a member
+              </div>
+              <%= button_to "Leave Pond", leave_pond_path(@pond), 
+                  method: :delete, class: "btn btn-outline-danger w-100",
+                  data: { confirm: "Are you sure you want to leave this pond?", turbo_confirm: "Are you sure you want to leave this pond?" } %>
+            <% else %>
+              <%= button_to "Join Pond", join_pond_path(@pond), 
+                  method: :post, class: "btn btn-primary w-100 btn-lg" %>
+            <% end %>
+          <% else %>
+            <%= link_to new_user_session_path, class: "btn btn-outline-primary w-100" do %>
+              <i class="bi bi-box-arrow-in-right"></i> Sign in to join
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+      
+      <!-- About Card -->
+      <div class="card mb-3 shadow-sm">
+        <div class="card-header bg-light">
+          <h5 class="mb-0">About /p/<%= @pond.name %></h5>
+        </div>
+        <div class="card-body">
+          <p class="card-text"><%= @pond.description %></p>
+          
+          <hr>
+          
+          <div class="mb-2">
+            <i class="bi bi-water text-primary"></i>
+            <strong><%= @pond.ripples.count %></strong> total posts
+          </div>
+          
+          <div class="mb-2">
+            <i class="bi bi-people text-primary"></i>
+            <strong><%= @pond.users.count %></strong> members
+          </div>
+          
+          <% if @pond.category %>
+            <div class="mb-2">
+              <i class="bi bi-bookmark text-primary"></i>
+              Category: <span class="badge bg-secondary"><%= @pond.category %></span>
+            </div>
+          <% end %>
+          
+          <div class="mb-2">
+            <i class="bi bi-calendar-event text-primary"></i>
+            Created <%= @pond.created_at.strftime("%B %d, %Y") %>
+          </div>
+          
+          <% if @pond.creator %>
+            <div class="mb-2">
+              <i class="bi bi-person-badge text-primary"></i>
+              Created by <%= link_to @pond.creator.username, user_path(@pond.creator), class: "text-decoration-none" %>
+            </div>
+          <% end %>
+        </div>
+        
+        <% if @pond.can_moderate?(current_user) || current_user&.admin? %>
+          <div class="card-footer bg-light">
+            <% if @pond.can_moderate?(current_user) %>
+              <%= link_to pond_members_path(@pond), class: "btn btn-sm btn-outline-primary w-100 mb-2" do %>
+                <i class="bi bi-people"></i> View Members
+              <% end %>
+              <%= link_to pond_reports_path(@pond), class: "btn btn-sm btn-outline-warning w-100 mb-2" do %>
+                <i class="bi bi-flag"></i> View Reports
+              <% end %>
+            <% end %>
+            <% if @pond.creator == current_user %>
+              <%= link_to edit_pond_path(@pond), class: "btn btn-sm btn-outline-secondary w-100" do %>
+                <i class="bi bi-gear"></i> Manage Pond
+              <% end %>
+            <% end %>
+            <% if current_user&.admin? %>
+              <%= button_to pond_path(@pond), method: :delete, 
+                  class: "btn btn-sm btn-danger w-100 #{@pond.creator == current_user ? 'mt-2' : ''}",
+                  data: { confirm: "Are you sure you want to delete this pond? This will delete all posts in this pond.", turbo_confirm: "Are you sure you want to delete this pond? This will delete all posts in this pond." } do %>
+                <i class="bi bi-trash"></i> Delete Pond
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      
+      <!-- Rules Card -->
+      <% if @pond.rules.present? %>
+        <div class="card shadow-sm">
+          <div class="card-header bg-light">
+            <h5 class="mb-0">
+              <i class="bi bi-list-check"></i> Pond Rules
+            </h5>
+          </div>
+          <div class="card-body">
+            <div class="small" style="white-space: pre-line;"><%= @pond.rules %></div>
+          </div>
+        </div>
+      <% else %>
+        <div class="card shadow-sm">
+          <div class="card-header bg-light">
+            <h5 class="mb-0">
+              <i class="bi bi-list-check"></i> Community Guidelines
+            </h5>
+          </div>
+          <div class="card-body">
+            <ol class="small mb-0">
+              <li>Be respectful to all members</li>
+              <li>No spam or self-promotion</li>
+              <li>Stay on topic</li>
+              <li>Follow Ribbit's general guidelines</li>
+            </ol>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,51 @@
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+          <h4 class="mb-0">
+            <i class="bi bi-pencil-square"></i> Edit Comment
+          </h4>
+        </div>
+        <div class="card-body">
+          <%= form_with model: @comment, local: true do |form| %>
+            <% if @comment.errors.any? %>
+              <div class="alert alert-danger">
+                <ul class="mb-0">
+                  <% @comment.errors.full_messages.each do |message| %>
+                    <li><%= message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+            
+            <div class="mb-3">
+              <label class="form-label">Original Post</label>
+              <div class="card bg-light">
+                <div class="card-body">
+                  <h6><%= @comment.ripple.title %></h6>
+                  <small class="text-muted">in /p/<%= @comment.ripple.pond.name %></small>
+                </div>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <%= form.label :content, "Comment", class: "form-label" %>
+              <%= form.text_area :content, rows: 6, class: "form-control", 
+                  required: true, maxlength: 5000 %>
+              <small class="form-text text-muted">Maximum 5000 characters</small>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <%= link_to ripple_path(@comment.ripple, anchor: "comment-#{@comment.id}"), 
+                  class: "btn btn-outline-secondary" do %>
+                <i class="bi bi-x-circle"></i> Cancel
+              <% end %>
+              <%= form.submit "Update Comment", class: "btn btn-primary" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

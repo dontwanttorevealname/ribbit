@@ -1,0 +1,22 @@
+Ribbit Password Reset
+=====================
+
+Hello <%= @user.username %>,
+
+We received a request to reset the password for your Ribbit account associated with this email address. If you made this request, please use the code below to reset your password:
+
+PASSWORD RESET CODE: <%= @reset_code %>
+
+This code will expire in 15 minutes (at <%= @expires_at.strftime('%I:%M %p %Z') %>).
+
+How to use this code:
+1. Return to the Ribbit password reset page
+2. Enter this 6-digit code when prompted
+3. Create your new password
+
+SECURITY NOTICE: If you did not request a password reset, please ignore this email. Your password will remain unchanged, and no one will be able to access your account without your current password.
+
+For security reasons, this code can only be used once. If you need a new code, you can request another password reset from the login page.
+
+This email was sent from Ribbit. Please do not reply to this email.
+© <%= Date.current.year %> Ribbit. All rights reserved.

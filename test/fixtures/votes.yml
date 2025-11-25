@@ -1,0 +1,13 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  voteable: one
+  voteable_type: Voteable
+  vote_type: 1
+
+two:
+  user: two
+  voteable: two
+  voteable_type: Voteable
+  vote_type: 1
